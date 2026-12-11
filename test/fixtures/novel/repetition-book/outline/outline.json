@@ -1,0 +1,9 @@
+{
+  "chapters": [
+    { "chapter": 1, "title": "第一夜", "scenes": [{ "id": "ch1-s1", "place": "old-house", "cast": ["lin-jin"], "goal": "等", "conflict": "雨", "outcome": "睡", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 2, "title": "第二夜", "scenes": [{ "id": "ch2-s1", "place": "old-house", "cast": ["lin-jin"], "goal": "听", "conflict": "声", "outcome": "醒", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 3, "title": "第三夜", "scenes": [{ "id": "ch3-s1", "place": "old-house", "cast": ["lin-jin"], "goal": "查", "conflict": "门", "outcome": "开门", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 4, "title": "第四夜", "scenes": [{ "id": "ch4-s1", "place": "old-house", "cast": ["lin-jin"], "goal": "走", "conflict": "锁", "outcome": "留下", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 5, "title": "第五夜", "scenes": [{ "id": "ch5-s1", "place": "old-house", "cast": ["lin-jin"], "goal": "等天亮", "conflict": "困", "outcome": "天亮", "hooks_plant": [], "hooks_pay": [] }] }
+  ]
+}

@@ -1,0 +1,5 @@
+{"id":"w01","name":"白色蕾丝吊带裙","kind":"outer","ref":"w01.png","source":"ch1 已有","status":"owned","aliases":["白蕾丝裙"],"acquiredChapter":1,"notes":""}
+{"id":"w02","name":"黑色缎面睡裙","kind":"sleepwear","ref":"w02.png","source":"ch1 已有","status":"owned","aliases":["黑睡裙"],"acquiredChapter":1,"notes":""}
+{"id":"w03","name":"白色纱质长裙","kind":"outer","ref":"w03.png","source":"ch2 购买","status":"lost","aliases":[],"acquiredChapter":2,"notes":"ch2 绑架时丢失"}
+{"id":"w04","name":"珍珠项链","kind":"accessory","source":"ch2 礼物","status":"lent","aliases":["珍珠链"],"acquiredChapter":2,"notes":""}
+{"id":"w05","name":"丝质长袜","kind":"shoes","source":"","status":"owned","aliases":[],"acquiredChapter":3,"notes":""}

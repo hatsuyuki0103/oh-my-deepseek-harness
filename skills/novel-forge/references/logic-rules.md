@@ -1,9 +1,11 @@
-# 逻辑规则全表（62 条）
+# 逻辑规则全表（77 条）
 
 本文件是 `lib/novel-lint.mjs` 导出的 `RULES` 数组的**人类可读全表**，也是「六维逻辑闸」的条款真源。
 **契约**：本文件出现的规则 id 集合必须与 `RULES` 的 id 集合**双向等值**——`test/skills.test.mjs` 逐 id 比对，本文件多一条是红，少一条也是红（`deepEqual` + 反例自测）。
 
 > 改规则 = 同一提交内改三处：`RULES`（引擎）/ 本文件 / `test/novel-lint.test.mjs` 的 `COVERED ∪ NOT_YET` 覆盖台账。只改一处视为引入契约漂移。
+
+**分维计数（v1.1，合计 77）**：structure 8 / space 5 / time 8 / physics 7 / wardrobe 6 / dialogue 3 / character 6 / fact 4 / hook 6 / outline 5 / explicit 6 / voice 13。v1.1 新增 15 条：衣橱维 wardrobe 6 条（WARD-001..006）、尺度维 explicit 6 条（SEX-001..006）、时间维 +1（TIME-008）、声音维 +2（VOICE-012/013）；prose 规则面 14 条。
 
 ## 0. 读表约定
 
@@ -43,16 +45,28 @@
 - 解析失败只产出对应的结构类发现（带文件名与行号），**绝不抛异常**；后续维度在缺数据时跳过而不是崩。
 - 派生值是一等公民：凡「断言层 vs 派生层」不一致，报告指向断言层（`hooks.jsonl` / `outline.json`），**不覆盖**章节 frontmatter 的事实源地位。
 
+**维度顺序（v1.1，12 维）**：
+
+```
+规则：structure → space → time → physics → wardrobe → dialogue → character → fact → hook → outline → explicit → voice
+```
+
+- 原 10 维 + `wardrobe`（衣橱连续性，见 §11）+ `explicit`（成人向尺度，见 §12）。
+- 维度顺序只影响报告行序，不影响判定；`voice` 保持最后。
+- 维度枚举与 `RULES.length`（77）由 `test/skills.test.mjs` 与 `test/novel-lint.test.mjs` 双向锁定。
+
 ### 0.4 关联字段约定
 
 - `fm` = 章节 `chapters/ch-XXX.md` 的 YAML-lite frontmatter（字段见 `story-state-schema.md`）。
 - `fm.scenes[]` 的列表字段：`actions` / `uses` / `knowledge` / `appellations` / `injuries` / `items` / `resources` / `facts` / `hooks_plant` / `hooks_pay` / `violates`。
-- 「派生值」= replay 后得到的状态（道具持有者、净伤势、已知事实集合、伏笔埋设/回收章）。
+- 「派生值」= replay 后得到的状态（道具持有者、净伤势、已知事实集合、伏笔埋设/回收章、**逐场 worn 集合、叙事时钟**）。
 - 时间绝对量 = `(day - 1) * 1440 + clockMinutes`；场景时间窗 = `[start, start + minutes]`。
+- **v1.1 场景级新字段**（全部 scene 级，章节级不支持）：`outfit`（string[] itemId 快照；**显式 `outfit: []` = 裸/真空，与「未声明」不同**）、`outfit_ops`（`[{item, op}]`，`op ∈ wear|remove|lose|clean|borrow|return`）、`nudity`（`none|partial|full`）、`intimate`（bool）、`climax`（bool）、`gap`（字符串，跨档声明；非空即豁免 `TIME-008`）。
+- **v1.1 衣橱台账**：`bible/wardrobe.jsonl` 条目 `{id, name, kind, ref, source, status, aliases[], acquiredChapter, notes}`；`kind ∈ outer|sleepwear|underwear|shoes|accessory|other`，`status ∈ owned|lost|lent|unbought|consumed`（`consumed ≡ lost`）。
 
-### 0.5 `lintChapterText` / `prose` 的规则面（冻结）
+### 0.5 `lintChapterText` / `prose` 的规则面（冻结，v1.1）
 
-无项目上下文的命令只可能产出三类：**结构维的解析/字数三条**（frontmatter 解析、空正文、字数偏离）与**声音维全部**。其余 **48 条**（62 − 3 − 11）依赖项目账本与派生状态，`prose` 命令不跑、也不会误报。
+无项目上下文的命令只可能产出 **14 条**：结构维的 `DOC-005`（frontmatter 解析）与 `DOC-006`（空正文），加上声音维 **`VOICE-001..012`**。其余 **63 条**（77 − 14）依赖项目账本与派生状态——尤其 `VOICE-013`（跨章聚合）与 `SEX-*`（依赖 `project.json.explicitProfile` 与 `bible/characters.jsonl`）**不进 prose**，只在项目 `lint` 生效（`prose` CLI 另过滤 `DOC-007`；`prose` 命中集合 ⊆ 这 14 条，测试有 `T-PROSE-FACE` 锁）。
 
 ### 0.6 `--chapter N` 作用域（v1.5 冻结 / v1.7 细化）
 
@@ -61,6 +75,19 @@
 **计划型断言豁免（v1.7 冻结，修 B2-F1）**：`PLAN_PROGRESS_RULES = ['OUT-003', 'FACT-004']` 属**计划/进度型**——`OUT-003`（outline 有卡、章节未写）与 `FACT-004`（`hooks.pay` / `facts.revealAt` 指向计划章）在「先建大纲、再逐章写」的合法流程里必然为真，因此**不并入 `--chapter` 章门禁**。草稿期逐章推进时，**全量 `lint` 仍照常报**这两条（属预期），写完对应章节后自然消失。其余全局 findings（如 DOC-002 账本损坏、CHAR-005、HOOK-001）**仍拦章门禁**。
 
 注意派生仍跨全项目 replay：回改旧章时，单章门禁**不会**报告「该修改对后续章的影响」，终稿前必须用全量 `lint`（不带 `--chapter`）复核。
+
+**v1.1 新规则的作用域与 `finding.file` 约定（冻结）**：15 条新规则（WARD-001..006、SEX-001..006、TIME-008、VOICE-012/013）均**不是计划型断言**，不加入 `PLAN_PROGRESS_RULES`（该表保持 `['OUT-003','FACT-004']`），全部并入章门禁。
+
+| 规则 | `finding.file` | `--chapter N` 可见性 |
+|---|---|---|
+| WARD-001/002/003/004/005、TIME-008、VOICE-012、SEX-001/002/003/005/006 | 相关章节文件 `chapters/ch-NNN.md` | 仅当 N = 该场景/该章 |
+| VOICE-013 | **首次命中所在章文件**（不得写 `chapters/`，否则被 `--chapter` 过滤静默丢弃） | 仅该章 |
+| WARD-006 | `bible/wardrobe.jsonl` | 全局（每次章门禁都拦） |
+| SEX-004 | `bible/characters.jsonl` | 全局（每次章门禁都拦） |
+
+> `file` 与 `fixRoute` 是两件事：`WARD-001/002` 的修复路由是 `bible`（改台账），但证据在章节正文，所以 `file` 指向章节文件；`WARD-006`/`SEX-004` 的证据在账本，`file` 指向账本（全局拦）。
+
+**门控（新规则零噪声明）**：`WARD-*` 仅当 `bible/wardrobe.jsonl` 文件存在时启用（空台账 + 无 `outfit_ops` ⇒ 0 findings）；`SEX-*` 仅当 `project.json.explicitProfile.level ≥ 1` 时启用（缺省 0 = 关闭）。因此无新文件的旧项目**不产生任何新 finding**，`clean`/`clean-mini` 夹具结果不变。
 
 ---
 
@@ -103,7 +130,7 @@
 
 ---
 
-## 3. 时间维 time（7 条）
+## 3. 时间维 time（8 条）
 
 时间维管「时间轴单调性与光照自洽」。`flashback: true` 是唯一合法的时间倒流出口，但**标了 flashback 不豁免空间维**（回忆里的人也要在场、地点也要注册）。
 
@@ -116,10 +143,15 @@
 | TIME-005 | MAJOR | `age` ≠ `storyYear - birthYear`（三者齐备时，容差 1） | bible | `characters.age/birthYear`、`project.storyYear` |
 | TIME-006 | MINOR | 章节级 `day` 与首个场景 `day` 不一致 | prose | `fm.day`、`fm.scenes[0].day` |
 | TIME-007 | MAJOR | 场景时间早于上一场景且未标 `flashback: true`（与同章倒退同源时两条都记，修法相同） | prose | `fm.scenes[].day/clock`、`flashback` |
+| TIME-008 | MINOR | 跨章时间断档未声明：本章首场景 `day` > 上章末场景 `day`，差值 ≥ `project.timeline.maxSilentDayGap`（默认 **2**），且既无场景级 `gap` 非空字符串、也无 `flashback: true` | prose | `fm.scenes[].day`、`fm.scenes[].gap`、`flashback`、`project.timeline.maxSilentDayGap` |
+
+**TIME-008 口径（v1.1 冻结）**：只判 **day 前跳**，不判「clock 未前进」——同章时钟由 `TIME-001`/`TIME-007` 承担；跨章同日是常态（实测 47 章有 34 处同日衔接），若判 clock 会大量误报。`gap` 是场景级字符串，**非空即豁免**（`gap: "过夜"`、`gap: "三天后"` 均可）；`flashback: true` 同样豁免。
 
 **判例一（回忆里的车祸）**：第 5 章开场写 6 年前的雨夜，`day: 3`、`clock: "21:40"`，没标 flashback。期望：本维第 1 条与第 7 条同时命中（时间倒退 / 早于上一场景），路由 prose。修法：该场景标 `flashback: true`，并把 `day` 改回叙事层时间或保留独立时间轴——**标记后引擎不再报时间倒退**，但正文必须给出进入回忆的信号（一句话过渡即可）。
 
 **判例二（光照穿帮）**：`project.daylight: {sunrise: "06:30", sunset: "18:00"}`，某场景 `clock: "19:10"` 却写 `light: day`。期望：本维第 4 条命中，MINOR，路由 prose。改 `light: dusk`（或 `night`）即可；本条不拦门禁，但会出现在报告里，属于「读者能一眼看出的错」。
+
+**判例三（跨章时间断档）**：第 3 章末场景 `day: 3`，第 4 章首场景 `day: 6`，没写 `gap`。期望：差值 3 ≥ 默认 2 → 本维第 8 条命中，MINOR，`file = chapters/ch-004.md`，路由 prose。修法：首场景补 `gap: "三天后"`（正文也要有过渡句），或把 `day` 改成接得上的值。差值 1 不报（默认 `maxSilentDayGap: 2`），所以「隔天」不需要每次声明；`timeline` 命令可逐章看 day/clock 区间，先看清再改。
 
 ---
 
@@ -232,11 +264,11 @@
 
 ---
 
-## 10. 声音维 voice（11 条）
+## 10. 声音维 voice（13 条）
 
 声音维管「像不像人写的」。评分由 `analyzeVoice(text)` 产出（公式与全词表见 `anti-ai-voice.md`）；这一维同时含 BLOCKER（元信息泄漏）与 MAJOR（陈词超标、体检分不达标）级规则。
 
-尤其 `score` 低于 `minVoiceScore` 记 **MAJOR**（与 `RULES`/PRD 一致），默认拦门禁，且不允许靠豁免混过 `--strict`。
+尤其 `score` 低于 `minVoiceScore` 记 **MAJOR**（与 `RULES` 元数据一致），默认拦门禁，且不允许靠豁免混过 `--strict`。
 
 | ID | 级别 | 触发条件 | 修复路由 | 关联字段 |
 |---|---|---|---|---|
@@ -251,14 +283,88 @@
 | VOICE-009 | MINOR | `translationese ≥ 2`（翻译腔正则命中数） | prose | 正文 |
 | VOICE-010 | INFO | POV 疑似越界：非 POV 角色句中含 心想/心里/暗想/暗自（`viewpoint.character` 非空时才执行） | prose | `project.viewpoint.character`、正文 |
 | VOICE-011 | MAJOR | `analyzeVoice(text).score` < `minVoiceScore`（默认 60） | prose | 全文、`style.thresholds.minVoiceScore` |
+| VOICE-012 | MAJOR | 同章内 **≥8 个 CJK 字**的句子/对白重复出现 **≥2 次**（排除 ≤4 字短句、单字重复、`「不……不……」` 类短促重复；**不设「刻意重复」元数据豁免**；**无跨章排除**，跨章重复只由 VOICE-013 管）；行号指向**后一次出现** | prose | 正文、`stats.repetition.sameChapterHits` |
+| VOICE-013 | MINOR | 全书范围内同一 **≥10 字**句跨章累计 **≥5 次**（全局发现，`file` = 首次命中章，并入章门禁） | prose | 正文、`stats.repetition.topRepeated` |
+
+**VOICE-012/013 口径（v1.1 冻结）**：句子按标点（`。！？…`）与换行切分后比较归一化文本；`VOICE-012` 进 `prose` 规则面（仅同章），`VOICE-013` 只在项目 `lint`（跨章聚合）生效。两者都**不提供** `repeat: intentional` 元数据豁免——只按长度与句式启发式排除（≤4 字短语、单字重复、`「不……不……」` 类短促重复）。**实测 47 章：VOICE-012 8 条（ch-007/020/028/029/036/040/041/045）+ VOICE-013 1 条（ch-028 口癖跨 7 章 8 次）**。
 
 **判例一（短文本不误判）**：`prose` 跑一段 300 字的章节钩子：`unit < 500` → `rhythmCV`/`paragraphCV` 为 `null`，节奏与段落两项扣分按 0 计。期望：不因短文本命中第 4、5 条（这两条的门槛是「非 null 且低于阈值」）；其余项照算。这保证了「短章/试写片段」不会因为统计样本不足被判死。
 
 **判例二（门禁级 vs 建议级）**：某章 `score = 64`（高于默认 60），但 `weightedHitsPer1000 = 1.6`（超过默认 1.5）。期望：第 2 条命中，MAJOR → 退出码 1，章门禁不过；第 11 条不命中。也就是说「总分过线」不等于「能交稿」——高频陈词是定点改写的强信号，改写后重扫直到第 2 条也干净。反之若 `score = 58` 但陈词不超标，命中的是第 11 条，改的方向是节奏与情绪浓度而不是批量删词。
 
+**判例三（同章重复句）**：某章正文里「她站在浴缸边上看了两秒，转身进了淋浴间。」在开头与结尾各出现一次（≥8 个 CJK 字 ×2）。期望：第 12 条命中，MAJOR，`file = chapters/ch-007.md`；修法是删掉后一次或把它改成信息增量句，改后 `stats.repetition.sameChapterHits` 必须归零。若同一句在 5 章里各出现一次（≥10 字），命中的是第 13 条 MINOR，`file` = 首次让它累计达标的章，修法同源但可排进审计批统一处理。
+
 ---
 
-## 11. 修复路由速查
+## 11. 衣橱维 wardrobe（6 条）
+
+衣橱维管「她身上穿的是什么、这件衣服现在还能不能穿」。2026-12 的会话证据里，衣橱连续性是用户纠正最多的一类（20+ 次）：白裙丢失后复活、湿衣直接挂衣柜、真空却写内裤、无授权自创外套。本维把「穿搭」从模型记忆变成可 replay 的账本。
+
+**数据入口**：`bible/wardrobe.jsonl`（一行一件；字段见 `story-state-schema.md` §7）+ 场景级 `outfit`/`outfit_ops`/`nudity`。
+
+**门控（冻结）**：只有 `bible/wardrobe.jsonl` 存在时 WARD-* 才启用（`init` 对所有项目创建空台账；空台账 + 无 `outfit_ops` = 0 findings）。`WARD-003` 另受 `project.json.wardrobe.proseCheck: true` 控制（默认 false，命中时逐章聚合 ≤1 条 MINOR 去噪）。
+
+| ID | 级别 | 触发条件 | 修复路由 | 关联字段 |
+|---|---|---|---|---|
+| WARD-001 | BLOCKER | 场景 `outfit_ops[].item` 或 `outfit[]` 引用 `bible/wardrobe.jsonl` 未登记的 id；**非法 op → BLOCKER**（`outfit_ops[].op` 不在 `wear|remove|lose|clean|borrow|return`，message 注明非法值，不得静默忽略） | bible | `fm.scenes[].outfit/outfit_ops`、`wardrobe.id` |
+| WARD-002 | BLOCKER | 按 **replay 场景末状态**（`afterStatus`）穿着/使用 `status ∈ {lost, lent, unbought, consumed}` 的衣物；仅当本场景 `outfit` 快照含该 item 或本场 `wear` op 含该 item 才报（**继承穿着不重复报**，同一 `(item, chapter)` 只报 1 条） | bible | `wardrobe.status`、`fm.scenes[].outfit/outfit_ops` |
+| WARD-003 | MINOR | 正文出现衣物类实体，但既不在本场 `outfit` 也不在台账（自创衣物；逐章聚合、带行号；`wardrobe.proseCheck: true` 且台账非空才启用）。**候选需带颜色/材质等修饰词（品类词单独出现不报）** | bible | 正文、`wardrobe.name/aliases`、`project.wardrobe.proseCheck` |
+| WARD-004 | MAJOR | 同日相邻场景 worn 集合变化但无对应 `outfit_ops`（或跨章首场景与上章末不一致且无 ops）；**worn 集合任何变化都必须有 ops 交代，不豁免任何 kind**（内裤/真空正是高频痛点）；显式 `outfit: []` 的裸/真空同样参与判定 | prose | `fm.scenes[].outfit/outfit_ops`、相邻场景 |
+| WARD-005 | MAJOR | 场景声明 `nudity: full`，且（`outfit` 显式快照非空 **或** replay 末 worn 非空）→ MAJOR；ops 全部 `remove` 之后 `nudity: full` 不命中。**只判 frontmatter/replay 自洽，不做正文词法推断**（避免「光着脚」被判成裸体）；正文写「只剩底裤」而 `outfit` 登记多件外衣，属同类「声明 vs 事实」冲突，走语义核对清单 | prose | `fm.scenes[].nudity/outfit`、replay worn |
+| WARD-006 | MINOR | 衣物条目 `source` **全条目必填**（缺失即报）；`ref` 仅对 `kind ∈ {outer, sleepwear}` 必填（其余 kind 可空，缺 ref 不报）；`kind`/`status` 非法值、`id` 重复也记本条；`file` = `bible/wardrobe.jsonl`（全局拦） | bible | `bible/wardrobe.jsonl` |
+
+**状态机（场景内 replay，按书写顺序）**：`op ∈ wear|remove|lose|clean|borrow|return`。`wear` 把衣物加入 worn（**不改变账本 `status`**）；`remove` 只从 worn 移除；`lose` 从 worn 移除并置 `lost`；`borrow` = **借出**（从 worn 移除并置 `lent`，本人不可穿）；`return` = 归还（从 worn 移除并置 `owned`）；`clean` 只留痕、不改状态。**`unbought` 的衣物被穿 = `WARD-002`；确已购买须在 `bible/wardrobe.jsonl` 把 `status` 改为 `owned`（引擎不回写任何 status 变化，`lose`/`borrow`/`return` 亦须手工同步账本）**。`WARD-002` 以 **replay 场景末状态 `afterStatus`** 判。场景写了 `outfit` 快照时，以快照覆盖 replay 得到的 worn 集合；**显式 `outfit: []` 表示裸/真空（`outfitDeclared` = 真），与「未声明」不同，参与 replay 与 WARD-004/005 判定**。`lost` 不可逆——要复活必须人工改账本 `status: owned` 并在 `notes` 说明（有意的设计选择，不提供 `find` 操作）。`acquiredChapter` 仅审计用（无规则消费）。
+
+**判例一（白裙丢失后复活）**：W05 台账 `status: lost`（第 15 章被抢走），第 16 章场景 `outfit: [W05]` 且无 `outfit_ops`。期望：本维第 2 条命中，BLOCKER，`file = chapters/ch-016.md`，路由 bible。修法：改第 16 章正文，让她穿另一条 `owned` 的裙子；**不是**把 W05 改回 owned 蒙混——丢失是已写进正文的事实，改状态等于改历史。
+
+**判例二（真空无交代）**：第 20 章场景一 `outfit: [W11]`（睡裙），场景二 `outfit: []`（**显式空 = 真空/裸**，`outfitDeclared` 为真），同日相邻但中间无 `outfit_ops`。期望：本维第 4 条命中，MAJOR，路由 prose。修法：在场景二补 `outfit_ops: [{item: W11, op: remove}]`，并确认正文写了脱的过程；若正文确实没脱，就改文让她继续穿着或换一件。注意 `nudity: full` + `outfit: []` + 无 replay worn 时**不命中** WARD-005（声明与事实一致）；只有 `nudity: full` 但仍有显式快照或 replay worn 时才命中。
+
+**判例三（自创外套）**：正文写「她披上酒红色丝绒吊带裙」，台账里只有白蕾丝睡裙与纱睡袍。期望：`proseCheck: true` 时本维第 3 条命中，MINOR，路由 bible。修法：要么补登记这条裙子（`kind: outer`、`ref`、`source`），要么改文穿已有的纱睡袍。注意词表对男性/职业装（西装/领带/袖扣）与成语借代（衣锦/裙带/穿小鞋）做了排除，不要因为「一件衣服」这类泛称就去补台账。
+
+---
+
+## 12. 尺度维 explicit（6 条）
+
+尺度维管「成人向场景写到什么程度」，只在 `novel-forge-18x`（成人向分支）启用。基础技能项目默认 `explicitProfile.level = 0` = 关闭，**不产生任何 SEX finding**。
+
+**门控（冻结）**：`project.json.explicitProfile.level ∈ 0..4`（整数；0 = 关闭，文档显示 L1..L4）。`SEX-001/002/003/005/006` 仅 `level ≥ 1` 启用；`SEX-004` 同样仅 `level ≥ 1` 启用（level 0 = 非成人向项目，不启用红线规则）。只度量 `intimate: true` 的场景。`init --explicit 0..4` 写入档位；非法值 → 退出码 2 零写入；已存在 `project.json` 时 `--explicit` 不生效并打印 notice（请手工编辑 `explicitProfile`）。
+
+**场景↔正文映射（前置，冻结）**：成人向章节正文用**独占一行**的 `***`（或 `* * *`）分隔场景，段数必须 = frontmatter `scenes` 数；映射失败或缺失 → `SEX-005`「无法定位场景文本」。非成人向项目无此要求。
+
+| ID | 级别 | 触发条件 | 修复路由 | 关联字段 |
+|---|---|---|---|---|
+| SEX-001 | MAJOR | `intimate: true` 场景显式词密度 < `explicitProfile.minDensityPer1000`（按 level 档位） | prose | 正文、`explicitProfile.minDensityPer1000` |
+| SEX-002 | MAJOR | `intimate: true` 且 `requireVocal` 时，场景内引号对白行数 < `minSceneQuoteLines` 或声音类词密度 < `minSoundPer1000` | prose | 正文、`explicitProfile.requireVocal/minSceneQuoteLines/minSoundPer1000` |
+| SEX-003 | MINOR | 委婉语计数 /（委婉语 + 直呼解剖词）> `euphemismRatio` 上限（level 越高上限越低） | prose | 正文、`explicitProfile.euphemismRatio` |
+| SEX-004 | BLOCKER | `intimate: true` 场景 cast/actions 角色 `age < 18` 或 `age` 缺失/非法（fail-closed）；`flashback` 回忆场景同样判（红线，不豁免）；`file` = `bible/characters.jsonl`（全局拦） | bible | `characters.age/status`、`fm.scenes[].cast/actions` |
+| SEX-005 | MAJOR | `intimate: true` 场景字数 < `explicitProfile.minSceneWords`，或正文扫描段数与 `scenes` 数不匹配（无法定位场景文本） | prose | 正文、`explicitProfile.minSceneWords`、`***` 分隔 |
+| SEX-006 | MAJOR | 尺度要素缺失（聚合一条）：`anatomyTermsRequired`（不同直呼器官词种数）、`requireClimax`、`requireFluid`、`requireOnomatopoeia`、`maxColdCharRatio`（冷段稀释度）逐项检查并列出未达标项 | prose | 正文、`explicitProfile.*` |
+
+**档位表（引擎内置，冻结；`project.json` 只需 `{level: 4}` + 可选覆盖项，全部在情色场景内测量）**：
+
+| 键 | L1 | L2 | L3 | L4（默认） |
+|---|---|---|---|---|
+| minSceneCount | 1 | 1 | 1 | 1 |
+| minSceneWords | 400 | 600 | 900 | **1500** |
+| minDensityPer1000 | 4 | 6 | 14 | **55** |
+| euphemismRatio（上限） | 1.0 | 1.0 | 0.70 | **0.35** |
+| anatomyTermsRequired（不同直呼词种数） | 0 | 1 | 2 | **5** |
+| requireVocal / minSceneQuoteLines / minSoundPer1000 | false / 0 / 0 | true / 6 / 2 | true / 24 / 10 | **true / 45 / 20** |
+| requireClimax | false | false | true | **true** |
+| requireFluid | false | false | false | **true** |
+| requireOnomatopoeia | false | false | false | **true** |
+| maxColdCharRatio（冷段稀释上限） | 0.96 | 0.90 | 0.72 | **0.45** |
+| recommendedVulgarHits（软指标，不进硬门禁） | 0 | 0 | 1 | 2 |
+
+> 其余默认：`timeline.maxSilentDayGap: 2`、`wardrobe.proseCheck: false`、`auditEveryChapters: 5`。`L4` 不是「允许写到」，而是「必须写到」；阈值依据与技法细节见 `novel-forge-18x` 技能的 `references/explicit-scale.md`。
+
+**判例一（未成年红线）**：`level: 4`，第 8 章 `intimate: true` 场景 `cast: [mei]`，而 `characters.jsonl` 里 `mei.age: 17`。期望：本维第 4 条命中，BLOCKER，`file = bible/characters.jsonl`（全局发现，每次章门禁都拦）。修法：把角色改成成年（并同步正文年龄线索与 `storyYear/birthYear`），或把她移出情色场景；**不允许**删 `intimate` 标记绕过。
+
+**判例二（尺度不足≠整章重写）**：L4 项目某 `intimate` 场景 900 字、密度 12/千字。期望：本维第 5 条（字数不足，900 < 1500）与第 1 条（密度不足，12 < 55）同时命中。修复是**定点加写/改写**（补进场阻力、感官层级、高潮段句法），不是整章重写；改后重跑 `lint --chapter N` 并贴 `stats.explicit` 前后值。
+
+---
+
+## 13. 修复路由速查
 
 | 症状 | 先改哪里 | 再改哪里 | 不要做什么 |
 |---|---|---|---|
@@ -269,11 +375,16 @@
 | 伏笔超期 | 排回收章 | `hooks.jsonl` 状态 | 默默把 `staleAfter` 调大 |
 | AI 腔超标 | 定点改写（见 `anti-ai-voice.md`） | 项目阈值（记录原因） | 静默改引擎默认词表 |
 | 大纲漂移 | 以正文为准改大纲 | 重跑 lint | 为对齐大纲删正文 |
+| 衣物穿帮（自创/丢失复活/无交代换装） | 补台账条目或补场景 `outfit_ops` | 正文改穿另一件 `owned` 衣物 | 删场景，或把 `lost` 改回 `owned` 蒙混 |
+| 重复句 | 删/改第二次出现（`prose`） | 重扫确认 `VOICE-012` 归零 | 只换同义词、或宣称「刻意重复」 |
+| 尺度不足 / 委婉语堆叠 | 定点加写/改写（`prose`） | 调 `explicitProfile` 档位并记录原因 | 整章重写、或为过闸硬塞脏话 |
+| 时间断档 | 场景补 `gap` 或 `flashback` | 改 `day`/`clock` 让衔接成立 | 调大 `maxSilentDayGap` 掩盖断档 |
 
-## 12. 维护纪律
+## 14. 维护纪律
 
-1. **规则只增不改语义**：`id` 是长期契约，一旦发布不可复用/改判据；语义要变就新建 id 并废弃旧条（在 CHANGELOG 说明）。
+1. **规则只增不改语义**：`id` 是长期契约，一旦发布不可复用/改判据；语义要变就新建 id 并废弃旧条（在 CHANGELOG 说明）。v1.1 的 15 条新规则是纯增量：既有规则语义未变；其中 **12 条有门控**（WARD-001..006 依赖 `bible/wardrobe.jsonl` 存在，SEX-001..006 依赖 `explicitProfile.level ≥ 1`），**VOICE-012/013、TIME-008 无门控但实测零新增**（47 章基线上 VOICE-012 8 条均为真实重复句，TIME-008 因默认 `maxSilentDayGap: 2` 不命中 +1 天）。
 2. **三处同步**：`RULES`、本文件、覆盖台账；缺一处即测试红。
-3. **级别只能通过 PRD/评审升级**：不要为了过门禁把 BLOCKER 降级；用户可控的出口是阈值与豁免（带 reason），不是改级别。
-4. **文档与引擎的计数必须一致**：本文件表格行数 = `RULES.length` = 62；任何「约/左右」都不允许出现在条数描述里。
+3. **级别只能通过评审/变更记录升级**：不要为了过门禁把 BLOCKER 降级；用户可控的出口是阈值与豁免（带 reason），不是改级别。
+4. **文档与引擎的计数必须一致**：本文件表格行数 = `RULES.length` = **77**；分维计数为 结构 8 / 空间 5 / 时间 8 / 物理 7 / 衣橱 6 / 台词 3 / 人物 6 / 因果事实 4 / 伏笔 6 / 大纲 5 / 尺度 6 / 声音 13。任何「约/左右」都不允许出现在条数描述里。
 5. **发现必须可复跑**：每条规则都要能被一个夹具稳定命中（`rule` + `severity` 双断言），复现不了的规则等于没实现。
+6. **新维度的门控必须写进文档**：衣橱维依赖文件存在（`bible/wardrobe.jsonl`）、尺度维依赖配置（`explicitProfile.level ≥ 1`）；改门控 = 改兼容性契约，必须同步 `story-state-schema.md` 与测试。

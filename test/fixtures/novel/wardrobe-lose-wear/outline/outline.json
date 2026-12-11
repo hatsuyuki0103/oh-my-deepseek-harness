@@ -1,0 +1,7 @@
+{
+  "chapters": [
+    { "chapter": 1, "title": "丢失", "scenes": [{ "id": "ch1-s1", "place": "pier-7", "cast": ["lin-jin"], "goal": "出门", "conflict": "风", "outcome": "风衣被吹走", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 2, "title": "再穿", "scenes": [{ "id": "ch2-s1", "place": "pier-7", "cast": ["lin-jin"], "goal": "回头", "conflict": "冷", "outcome": "披上旧衣", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 3, "title": "脱掉", "scenes": [{ "id": "ch3-s1", "place": "pier-7", "cast": ["lin-jin"], "goal": "收尾", "conflict": "雨", "outcome": "回城", "hooks_plant": [], "hooks_pay": [] }] }
+  ]
+}

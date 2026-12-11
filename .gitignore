@@ -5,3 +5,6 @@ node_modules/
 
 # 提交信息临时文件（避免被 git add -A 误收）
 msg.txt
+
+# 夹具目录只读：lint 生成的报告不得入库
+test/fixtures/**/reports/

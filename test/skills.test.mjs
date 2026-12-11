@@ -138,7 +138,7 @@ const COND_REVIEW = '> 评审通道（按名册实况）：名册含 `spawn_team
 
 const SKILL_PTR_FILES = ['ralph', 'visual-ralph', 'autopilot', 'ralplan', 'plan', 'prometheus-strict', 'deep-interview',
   'ultrawork', 'ecomode', 'security-review', 'ai-slop-cleaner', 'ultraqa', 'code-review', 'team', 'doctor', 'cancel', 'ultragoal',
-  'canslim-trader', 'novel-forge']
+  'canslim-trader', 'novel-forge', 'novel-forge-18x']
 const ROLE_PTR_FILES = ['planner', 'oracle', 'momus']
 const COND_REVIEW_FILES = ['code-review', 'ultraqa', 'ralplan', 'plan']
 
@@ -242,6 +242,7 @@ const CANONICAL_MATRIX = {
   'git-master': ['executor', 'serial', 'git 操作单写者', '`git log/show` 回执'],
   'note': ['lead', 'lead-only', '`.omx/notepad.md` 独占', '追加条目'],
   'novel-forge': ['executor+verifier(逻辑闸)', 'staged', '`.omx/novel/<slug>/**` 独占（单写者）', '`node lib/novel-lint.mjs lint <project> --json` 退出码 + 门禁报告'],
+  'novel-forge-18x': ['executor+verifier(尺度闸+逻辑闸)', 'staged', '`.omx/novel/<slug>/**` 独占（单写者）', '`node lib/novel-lint.mjs lint <project> --json` 退出码 + SEX/WARD 计数 + `stats.explicit`'],
   'plan': ['planner(+architect+critic)', 'staged(强制串行评审)', '`.omx/plans`', 'PRD/test-spec'],
   'prometheus-strict': ['analyst(Metis)+momus+oracle', 'staged', '`.omx/plans/prometheus-strict`', '三声部产物'],
   'ralph': ['executor+architect', 'staged', '每轮独占切片', '轮次报告 + 复核签字'],
@@ -392,8 +393,8 @@ test('能力矩阵：docs/capability-matrix.md 存在且含四类能力、降级
     '缺少 send_message 判别行（须同行含 target 与 agent_id）')
 })
 
-test('降级指针契约：22 文件逐字指针 + review 通道条件行 + ralph 提及守卫（非空洞自测）', async () => {
-  // 19 skills + 3 roles：指针行 H1+2 逐字相等；4 个评审技能另有 H1+3 条件行
+test('降级指针契约：23 文件逐字指针 + review 通道条件行 + ralph 提及守卫（非空洞自测）', async () => {
+  // 20 skills + 3 roles：指针行 H1+2 逐字相等；4 个评审技能另有 H1+3 条件行
   for (const name of SKILL_PTR_FILES) {
     const file = `skills/${name}/SKILL.md`
     const content = await readFile(path.join(SKILLS_DIR, name, 'SKILL.md'), 'utf8')
@@ -477,10 +478,10 @@ test('团队桥接：doctor 探测面与动态插件降级 / cancel 任务板收
   }
 })
 
-test('元数据与文档一致性：version 2.2.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
+test('元数据与文档一致性：version 2.4.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
   const pkgRaw = await readFile(path.join(PKG_ROOT, 'package.json'), 'utf8')
   const pkg = JSON.parse(pkgRaw)
-  assert.equal(pkg.version, '2.3.0')
+  assert.equal(pkg.version, '2.4.0')
   for (const f of ['test', 'CHANGELOG.md', 'docs']) {
     assert.ok(pkg.files.includes(f), `package.json files 应含 ${f}（实际：${JSON.stringify(pkg.files)}）`)
   }
@@ -492,9 +493,18 @@ test('元数据与文档一致性：version 2.2.0 / files / dshVersions / capabi
   assert.ok(changelog.includes('## [2.0.1]'), 'CHANGELOG 应含 ## [2.0.1]')
   assert.ok(changelog.includes('releases/tag/v2.0.1'), 'CHANGELOG 应含 releases/tag/v2.0.1')
   assert.ok(changelog.includes('## [1.5.0]'), 'CHANGELOG 应保留 ## [1.5.0] 历史段（锁历史不丢）')
+  assert.ok(changelog.includes('## [2.4.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.4.0] - 2026-12-11」版本段标题')
+  // 非空洞自测：版本段标题被删除/改写必须红
+  assert.throws(
+    () => assert.ok(
+      changelog.replace('## [2.4.0] - 2026-12-11', '## [2.4.0]').includes('## [2.4.0] - 2026-12-11'),
+      'fixture CHANGELOG 版本标题必红'
+    ),
+    /fixture CHANGELOG 版本标题必红/
+  )
 
   const readme = await readFile(README_PATH, 'utf8')
-  assert.ok(readme.includes('共 26 技能'), 'README.md 应含「共 26 技能」')
+  assert.ok(readme.includes('共 27 技能'), 'README.md 应含「共 27 技能」')
   assert.ok(readme.includes('docs/capability-matrix.md'), 'README.md 应含能力矩阵指针')
 
   const readmeZh = await readFile(path.join(PKG_ROOT, 'README.zh.md'), 'utf8')
@@ -502,8 +512,8 @@ test('元数据与文档一致性：version 2.2.0 / files / dshVersions / capabi
   assert.equal(readmeZh.includes('v0.1.0 pilot'), false, 'README.zh.md 不得含陈旧「v0.1.0 pilot」句')
 
   const entry = await readFile(path.join(PKG_ROOT, 'docs', 'awesome-dsh-plugin-entry.yml'), 'utf8')
-  assert.ok(entry.includes('and 17 more'), 'awesome entry 应含 and 17 more')
-  assert.ok(entry.includes('26 个技能'), 'awesome entry 应含 26 个技能')
+  assert.ok(entry.includes('and 18 more'), 'awesome entry 应含 and 18 more')
+  assert.ok(entry.includes('27 个技能'), 'awesome entry 应含 27 个技能')
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -552,10 +562,10 @@ test('TA-07 删除锁定：媒体技能名在文档/技能/测试面清零（含
 })
 
 // 计数残留正则：源码内运行时拼接（与 test-spec §2 冻结模式等价；此处不复制字面量，避免自指）
-const STALE_COUNT = ['2', '5'].join('')   // 计数残留锁：锁「上一代计数 25」（v2.3.0 起 26 技能）
-// R1：`26\s*(技能|个技能|个|行|skills?)` 允许无空格写法（26个技能 / 26行 / 26skills）；整体大小写不敏感
+const STALE_COUNT = ['2', '6'].join('')   // 计数残留锁：锁「上一代计数 26」（v2.4.0 起 27 技能）
+// R1：`27\s*(技能|个技能|个|行|skills?)` 允许无空格写法（27个技能 / 27行 / 27skills）；整体大小写不敏感
 const COUNT_RESIDUE_RE = new RegExp(
-  [STALE_COUNT, '\\s*(技能|个技能|个|行|skills?)|', STALE_COUNT, '/', STALE_COUNT, '|完整 ', STALE_COUNT, '|and 1', '9 more|媒体', '生成'].join(''),
+  [STALE_COUNT, '\\s*(技能|个技能|个|行|skills?)|', STALE_COUNT, '/', STALE_COUNT, '|完整 ', STALE_COUNT, '|and 1', '7 more|媒体', '生成'].join(''),
   'i'
 )
 
@@ -634,16 +644,24 @@ test('TA-08 autopilot 默认组队：小节体锚定 + 协议结构次序 + 三�
 // ─────────────────────────────────────────────────────────────────────────────
 const NOVEL_SKILL_PATH = path.join(SKILLS_DIR, 'novel-forge', 'SKILL.md')
 const NOVEL_REFS_DIR = path.join(SKILLS_DIR, 'novel-forge', 'references')
+// 通用 token 断言（新断言一律配非空洞自测：空文档对同一 token 列表必红）
+const assertTokens = (content, tokens, label) => {
+  for (const token of tokens) assert.ok(content.includes(token), `${label} 缺 token：${token}`)
+}
+const NOVEL_REQUIRED_TOKENS = ['六维', '反 AI 腔', '反向抽取复核', 'lib/novel-lint.mjs', '.omx/novel/', '门禁', '人类负控', '77 条', 'CHAR-006', '≥2 段',
+  'bible/wardrobe.jsonl', 'outfit_ops', 'VOICE-012', '每 5 章', 'wardrobe', 'timeline', 'export --chapter', '工具调用纪律']
+const NOVEL_STALE_TOKENS = ['61 条规则', '62 条', '≥1 段**公认的人类写作']
+const NOVEL_REF_FILES = ['logic-rules.md', 'story-state-schema.md', 'anti-ai-voice.md', 'craft-patterns.md', 'tool-discipline.md']
 
 test('novel-forge 契约：RULES 与 logic-rules.md 双向等值 + SKILL.md 六维/反 AI 腔/降级 token', async () => {
   const { RULES } = await import('../lib/novel-lint.mjs')
-  assert.equal(RULES.length, 62, 'RULES 应恰为 62 条（PRD §5.4 v1.2）')
+  assert.equal(RULES.length, 77, 'RULES 应恰为 77 条（PRD §5.4 v1.3）')
   const ids = new Set(RULES.map((r) => r.id))
   assert.equal(ids.size, RULES.length, 'RULES id 必须唯一')
   for (const r of RULES) {
     assert.match(r.id, /^[A-Z]+-\d{3}$/, `rule id 格式非法：${r.id}`)
     assert.ok(['BLOCKER', 'MAJOR', 'MINOR', 'NIT', 'INFO'].includes(r.severity), `severity 必须是全称：${r.id} = ${r.severity}`)
-    assert.ok(['structure', 'space', 'time', 'physics', 'dialogue', 'character', 'fact', 'hook', 'outline', 'voice'].includes(r.dimension), `dimension 非法：${r.id}`)
+    assert.ok(['structure', 'space', 'time', 'physics', 'dialogue', 'character', 'fact', 'hook', 'outline', 'voice', 'wardrobe', 'explicit'].includes(r.dimension), `dimension 非法：${r.id}`)
     assert.ok(['prose', 'bible', 'outline', 'config'].includes(r.fixRoute), `fixRoute 非法：${r.id}`)
   }
 
@@ -655,14 +673,147 @@ test('novel-forge 契约：RULES 与 logic-rules.md 双向等值 + SKILL.md 六�
   assert.notDeepEqual([...ids].sort().slice(1), [...docIds].sort(), '集合断言必须能捕获缺项（非空洞自测）')
 
   const skill = await readFile(NOVEL_SKILL_PATH, 'utf8')
-  for (const token of ['六维', '反 AI 腔', '反向抽取复核', 'lib/novel-lint.mjs', '.omx/novel/', '门禁', '人类负控', '62 条', 'CHAR-006', '≥2 段']) {
-    assert.ok(skill.includes(token), `novel-forge SKILL.md 缺 token：${token}`)
-  }
-  for (const stale of ['61 条规则', '≥1 段**公认的人类写作']) {
+  assertTokens(skill, NOVEL_REQUIRED_TOKENS, 'novel-forge SKILL.md')
+  // 非空洞自测：同一 token 列表在空文档上必须红
+  assert.throws(() => assertTokens('# 空', NOVEL_REQUIRED_TOKENS, 'fixture'), /缺 token/)
+  for (const stale of NOVEL_STALE_TOKENS) {
     assert.equal(skill.includes(stale), false, `novel-forge SKILL.md 不得回退到旧口径：${stale}`)
   }
-  for (const ref of ['logic-rules.md', 'story-state-schema.md', 'anti-ai-voice.md', 'craft-patterns.md']) {
+  // 非空洞自测：旧口径扫描必须能捕获（夹具含「62 条」）
+  assert.throws(
+    () => { for (const stale of NOVEL_STALE_TOKENS) assert.equal('本文含 62 条 旧口径'.includes(stale), false, `fixture 旧口径必红：${stale}`) },
+    /fixture 旧口径必红/
+  )
+  for (const ref of NOVEL_REF_FILES) {
     const ok = await readFile(path.join(NOVEL_REFS_DIR, ref)).then(() => true, () => false)
     assert.ok(ok, `缺少 references/${ref}`)
   }
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// novel-forge-18x 契约（T-H-SKILL-CONTRACT / PRD §12.3）：目录白名单 + frontmatter + PTR 行 + token + references
+// ─────────────────────────────────────────────────────────────────────────────
+const H_SKILL_DIR = path.join(SKILLS_DIR, 'novel-forge-18x')
+const H_SKILL_PATH = path.join(H_SKILL_DIR, 'SKILL.md')
+const H_REFS_DIR = path.join(H_SKILL_DIR, 'references')
+const H_SKILL_TOKENS = ['novel-forge-18x', 'novel-forge', 'L4', 'explicitProfile', 'SEX-001', 'SEX-004', 'SEX-006',
+  '≥18', '红线', 'stats.explicit', 'lint --chapter', 'wardrobe', 'timeline', 'export', 'docs/capability-matrix.md']
+const H_SCALE_KEYS = ['L1', 'L2', 'L3', 'L4', 'minSceneWords', 'minDensityPer1000', 'euphemismRatio',
+  'anatomyTermsRequired', 'minSceneQuoteLines', 'minSoundPer1000', 'maxColdCharRatio']
+const H_CRAFT_SECTIONS = ['节奏曲线', '脱衣', '衣物连续性', '感官层级', '高潮段', '余韵', 'AI 味塌陷点']
+const H_BOUNDARY_TOKENS = ['18 岁', '虚构', '真实人物', '未成年', '兽交', '强迫', '后果', '不是现实指南']
+const H_ALLOWED_FILES = ['SKILL.md', 'references/boundaries.md', 'references/explicit-craft.md', 'references/explicit-scale.md']
+
+test('novel-forge-18x 契约（T-H-SKILL-CONTRACT）：目录白名单 + frontmatter + PTR 行 + 15 token + references 断言', async () => {
+  const collected = []
+  const walkSkill = async (dir, base) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const rel = base ? `${base}/${entry.name}` : entry.name
+      if (entry.isDirectory()) await walkSkill(path.join(dir, entry.name), rel)
+      else collected.push(rel)
+    }
+  }
+  await walkSkill(H_SKILL_DIR, '')
+  assert.deepEqual(collected.sort(), H_ALLOWED_FILES, 'skills/novel-forge-18x/ 只允许 SKILL.md + references 三文件（TA-07 等式之外独立锁定）')
+  // 非空洞自测：白名单断言必须能捕获多余文件
+  assert.throws(() => assert.deepEqual(['README.md', ...collected].sort(), H_ALLOWED_FILES, 'fixture 多余文件必红'), /fixture 多余文件必红/)
+
+  const content = await readFile(H_SKILL_PATH, 'utf8')
+  const { meta } = parseFrontmatter(content)
+  assert.equal(meta.name, 'novel-forge-18x', 'frontmatter name 必须等于目录名')
+  assert.match(meta.name, KEBAB_RE, '技能名必须 kebab-case')
+  assert.ok(meta.description && meta.description.trim().length > 0, 'description 非空')
+  for (const token of ['18+', '成人']) assert.ok(meta.description.includes(token), `description 应含「${token}」`)
+
+  // PTR 行：复用 assertPointerLine 语义（H1 → 空行 → H1+2 逐字 === PTR_SKILL）；
+  // frontmatter 在前（H1 在第 7 行、PTR 在第 9 行），禁止写死 lines[2]。
+  assertPointerLine(content, 'skills/novel-forge-18x/SKILL.md', PTR_SKILL, false)
+  // 非空洞自测：缺 PTR 行的夹具必须失败
+  assert.throws(() => assertPointerLine('# x\n\n## 目的\n', 'fixture', PTR_SKILL, false), /指针行必须逐字等于冻结 token/)
+
+  assertTokens(content, H_SKILL_TOKENS, 'novel-forge-18x SKILL.md')
+  // 非空洞自测：token 断言必须能捕获缺失
+  assert.throws(() => assertTokens('# 空', H_SKILL_TOKENS, 'fixture'), /缺 token/)
+
+  for (const ref of ['explicit-scale.md', 'explicit-craft.md', 'boundaries.md']) {
+    const ok = await readFile(path.join(H_REFS_DIR, ref)).then(() => true, () => false)
+    assert.ok(ok, `缺少 skills/novel-forge-18x/references/${ref}`)
+  }
+  const scale = await readFile(path.join(H_REFS_DIR, 'explicit-scale.md'), 'utf8')
+  assertTokens(scale, H_SCALE_KEYS, 'explicit-scale.md')
+  const craft = await readFile(path.join(H_REFS_DIR, 'explicit-craft.md'), 'utf8')
+  assertTokens(craft, H_CRAFT_SECTIONS, 'explicit-craft.md')
+  const boundaries = await readFile(path.join(H_REFS_DIR, 'boundaries.md'), 'utf8')
+  assertTokens(boundaries, H_BOUNDARY_TOKENS, 'boundaries.md')
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 技能数硬锁（PRD §13.4）：目录派生 + 硬值 27 双锁 + SKILL_PTR_FILES 20 项
+// ─────────────────────────────────────────────────────────────────────────────
+test('技能数硬锁：SKILL_COUNT === 27 且 SKILL_PTR_FILES 20 项（第 28 个技能 / 指针清单漂移必红）', async () => {
+  const dirs = await skillDirs()
+  assert.equal(SKILL_COUNT, 27, '技能目录数必须硬锁为 27（新增第 28 个技能时须显式改此锁与 CANONICAL_MATRIX）')
+  assert.equal(dirs.length, 27, 'skills/ 目录数必须为 27（目录派生与硬值双锁）')
+  assert.equal(SKILL_PTR_FILES.length, 20, 'SKILL_PTR_FILES 必须恰 20 项（19 个既有技能 + novel-forge-18x）')
+  assert.ok(SKILL_PTR_FILES.includes('novel-forge-18x'), 'SKILL_PTR_FILES 必须含 novel-forge-18x')
+  for (const name of SKILL_PTR_FILES) assert.ok(dirs.includes(name), `SKILL_PTR_FILES 项必须是现有技能目录：${name}`)
+  // 非空洞自测：模拟第 28 个技能 / 指针清单漏登记 → 必红
+  assert.throws(
+    () => assert.equal([...dirs, 'injected-skill'].length, 27, 'fixture 第 28 个技能必红'),
+    /fixture 第 28 个技能必红/
+  )
+  assert.throws(
+    () => assert.equal([...SKILL_PTR_FILES, 'injected-skill'].length, 20, 'fixture 指针清单漂移必红'),
+    /fixture 指针清单漂移必红/
+  )
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 文档 token 锁（AC-8 / PRD §13.4）：10 条铁律、10 步、9 条语义审校；H 技能 11 项输出契约
+// 锁「数量 + 名词」组合（容忍章节重排/压缩，不锁标题格式）
+// ─────────────────────────────────────────────────────────────────────────────
+test('文档 token 锁（AC-8）：基础技能 10 条铁律 / 10 步 / 9 条语义审校 + H 技能 11 项输出契约', async () => {
+  const base = await readFile(NOVEL_SKILL_PATH, 'utf8')
+  assert.match(base, /铁律[^\n]{0,40}10 条/, 'novel-forge SKILL.md 应含「10 条铁律」')
+  assert.match(base, /(写章闭环[^\n]{0,20}10 步|每章固定 10 步)/, 'novel-forge SKILL.md 应含「10 步」写章闭环')
+  assert.match(base, /(语义审校[^\n]{0,40}9 条|语义审校 9 条)/, 'novel-forge SKILL.md 应含「9 条语义审校」')
+  // 非空洞自测：把数量词改坏后同一断言必须红
+  assert.throws(() => assert.match(base.replace(/10 条/g, 'XX 条'), /铁律[^\n]{0,40}10 条/, 'fixture 铁律计数必红'), /fixture 铁律计数必红/)
+  assert.throws(() => assert.match(base.replace(/10 步/g, 'XX 步'), /(写章闭环[^\n]{0,20}10 步|每章固定 10 步)/, 'fixture 闭环步数必红'), /fixture 闭环步数必红/)
+  assert.throws(() => assert.match(base.replace(/9 条/g, 'XX 条'), /(语义审校[^\n]{0,40}9 条|语义审校 9 条)/, 'fixture 语义审校条数必红'), /fixture 语义审校条数必红/)
+
+  const h = await readFile(H_SKILL_PATH, 'utf8')
+  assert.match(h, /(输出契约[^\n]{0,40}11 项|11 项[^\n]{0,20}输出契约)/, 'novel-forge-18x SKILL.md 应含「11 项输出契约」')
+  assert.throws(
+    () => assert.match(h.replace(/11 项/g, 'XX 项'), /(输出契约[^\n]{0,40}11 项|11 项[^\n]{0,20}输出契约)/, 'fixture H 输出契约项数必红'),
+    /fixture H 输出契约项数必红/
+  )
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 引擎行为锁（抽查 token，防回退；对应 PRD §13.1 R6/R7/R8/R9，行为细节由 test/novel-lint.test.mjs 覆盖）
+// ─────────────────────────────────────────────────────────────────────────────
+const ENGINE_PATH = path.join(PKG_ROOT, 'lib', 'novel-lint.mjs')
+const ENGINE_BEHAVIOR_TOKENS = ['audit-batch', 'outfitDeclared', 'wardrobeSummary', 'timelineSummary']
+
+test('引擎行为锁（抽查 token）：audit-batch 命名识别 / outfitDeclared / context 摘要键 / SEX-004 不可豁免', async () => {
+  const src = await readFile(ENGINE_PATH, 'utf8')
+  for (const token of ENGINE_BEHAVIOR_TOKENS) {
+    assert.ok(src.includes(token), `lib/novel-lint.mjs 缺行为标记：${token}（PRD §13.1）`)
+  }
+  // R9：SEX-004 硬不可豁免——实现标识符未冻结，用「规则名 + 不可豁免语义」邻近正则抽查
+  assert.match(
+    src,
+    /SEX-004[^\n]{0,200}(不可豁免|豁免不|不得豁免|never|NEVER|HARD)|(?:不可豁免|never|NEVER|HARD)[^\n]{0,200}SEX-004/,
+    'lib/novel-lint.mjs 应含 SEX-004 硬不可豁免的实现标记（PRD §13.1 R9）'
+  )
+  // 非空洞自测：空引擎 / 缺标记必须红
+  assert.throws(
+    () => { for (const token of ENGINE_BEHAVIOR_TOKENS) assert.ok('// 空引擎'.includes(token), `缺 ${token}`) },
+    /缺 audit-batch/
+  )
+  assert.throws(
+    () => assert.match('// 空引擎 SEX-004', /SEX-004[^\n]{0,200}(不可豁免|豁免不|不得豁免|never|NEVER|HARD)|(?:不可豁免|never|NEVER|HARD)[^\n]{0,200}SEX-004/, 'fixture R9 标记必红'),
+    /fixture R9 标记必红/
+  )
 })

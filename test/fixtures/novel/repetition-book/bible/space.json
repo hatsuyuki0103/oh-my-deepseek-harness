@@ -1,0 +1,4 @@
+{
+  "places": [{ "id": "old-house", "name": "旧楼", "region": "老城", "aliases": [], "light": "day" }],
+  "edges": []
+}

@@ -1,0 +1,7 @@
+{
+  "places": [
+    { "id": "river-apartment", "name": "河景公寓", "region": "江畔", "aliases": [], "light": "day" },
+    { "id": "hotel-room", "name": "酒店房间", "region": "江畔", "aliases": [], "light": "dim" }
+  ],
+  "edges": [{ "from": "river-apartment", "to": "hotel-room", "mode": "walk", "minutes": 10, "bidirectional": true }]
+}

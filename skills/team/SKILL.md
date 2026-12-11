@@ -96,7 +96,7 @@ DSH 版 team = **官方 Agent Teams 团队原生化**：leader 负责拆路、�
 
 ## 技能→teammate 调度矩阵（摘要）
 
-完整 26 行表在 [`references/skill-dispatch.md`](references/skill-dispatch.md)，与本表同源（改一处必须同步另一处）。
+完整 27 行表在 [`references/skill-dispatch.md`](references/skill-dispatch.md)，与本表同源（改一处必须同步另一处）。
 
 | 技能 | 建议角色 | 并行性 | 写入范围策略 | 证据要求 |
 |---|---|---|---|---|
@@ -114,6 +114,7 @@ DSH 版 team = **官方 Agent Teams 团队原生化**：leader 负责拆路、�
 | `git-master` | executor | serial | git 操作单写者 | `git log/show` 回执 |
 | `note` | lead | lead-only | `.omx/notepad.md` 独占 | 追加条目 |
 | `novel-forge` | executor+verifier(逻辑闸) | staged | `.omx/novel/<slug>/**` 独占（单写者） | `node lib/novel-lint.mjs lint <project> --json` 退出码 + 门禁报告 |
+| `novel-forge-18x` | executor+verifier(尺度闸+逻辑闸) | staged | `.omx/novel/<slug>/**` 独占（单写者） | `node lib/novel-lint.mjs lint <project> --json` 退出码 + SEX/WARD 计数 + `stats.explicit` |
 | `plan` | planner(+architect+critic) | staged(强制串行评审) | `.omx/plans` | PRD/test-spec |
 | `prometheus-strict` | analyst(Metis)+momus+oracle | staged | `.omx/plans/prometheus-strict` | 三声部产物 |
 | `ralph` | executor+architect | staged | 每轮独占切片 | 轮次报告 + 复核签字 |

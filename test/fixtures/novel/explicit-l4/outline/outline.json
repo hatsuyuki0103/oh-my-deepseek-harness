@@ -1,0 +1,7 @@
+{
+  "chapters": [
+    { "chapter": 1, "title": "达标", "scenes": [{ "id": "ch1-s1", "place": "river-apartment", "cast": ["su-xue", "lu-yan"], "goal": "亲密", "conflict": "克制", "outcome": "失控", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 2, "title": "未达标", "scenes": [{ "id": "ch2-s1", "place": "river-apartment", "cast": ["su-xue", "minor-char"], "goal": "试探", "conflict": "陌生", "outcome": "中断", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 3, "title": "无法定位", "scenes": [{ "id": "ch3-s1", "place": "hotel-room", "cast": ["su-xue", "lu-yan"], "goal": "进房", "conflict": "电话", "outcome": "留下", "hooks_plant": [], "hooks_pay": [] }, { "id": "ch3-s2", "place": "hotel-room", "cast": ["su-xue", "lu-yan"], "goal": "纠缠", "conflict": "拒绝", "outcome": "妥协", "hooks_plant": [], "hooks_pay": [] }] }
+  ]
+}

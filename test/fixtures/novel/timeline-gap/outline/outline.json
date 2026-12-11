@@ -1,0 +1,7 @@
+{
+  "chapters": [
+    { "chapter": 1, "title": "第一天", "scenes": [{ "id": "ch1-s1", "place": "pier-7", "cast": ["lin-jin"], "goal": "到码头", "conflict": "没人", "outcome": "等待", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 2, "title": "第三天", "scenes": [{ "id": "ch2-s1", "place": "pier-7", "cast": ["lin-jin"], "goal": "再访", "conflict": "雨", "outcome": "离开", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 3, "title": "第四天", "scenes": [{ "id": "ch3-s1", "place": "pier-7", "cast": ["lin-jin"], "goal": "收尾", "conflict": "雾", "outcome": "回城", "hooks_plant": [], "hooks_pay": [] }] }
+  ]
+}

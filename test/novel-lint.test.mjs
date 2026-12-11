@@ -2,14 +2,17 @@
 // test/novel-lint.test.mjs — novel-forge 校验引擎契约测试（TDD：红 → 绿）。
 //
 // 真源（冻结）：
-//   .omx/plans/test-spec-novel-forge.md v1.3（NF-01…NF-23 + §2 夹具矩阵 + §4 非空洞自测）
-//   .omx/plans/prd-novel-forge.md v1.7（§3 布局 / §4 schema / §5 引擎 API + 规则目录 + 报告骨架；
-//     v1.3 FACT-003 / v1.4 prose DOC-005 / v1.5 H1/H2/H3/M1/M2/M5+阈值 1.5 /
-//     v1.6 fail-closed / v1.7 F1 计划型断言 + F2 fail-closed + F4 报告转义）
+//   .omx/plans/prd-novel-forge-upgrade.md v1.4（§3/§11/§12/§13 引擎规格与 R1–R17 冻结裁决；
+//     历史骨架沿用旧 prd-novel-forge.md v1.7 的 NF 系列口径）
+//   .omx/plans/test-spec-novel-forge-upgrade.md（§A/§B/§G）
 //
-// 覆盖：NF-01…NF-19、NF-21、NF-23（共 72 条测试）。
+// 覆盖：NF-01…NF-23 历史契约（旧口径）+ v1.1（2.4.0）新增 T-RULE-77 / T-WARD-* / T-SEX-* /
+//   T-TIME-008 / T-VOICE-012/013 / T-CLI-* / T-STATS / T-STATUS / T-REPORT-SECTIONS /
+//   code-review 裁决 R1–R17 回归测试（共 128 条测试）。
 //   - 2026-10-29 口径归一：NF-21 skipped[] 含非脚手架已存在文件；VOICE-006/007/008/009 已补靶向覆盖；
-//     FACT-003 按 v1.3 正反例断言；NF-23 台账 COVERED=62/62（NOT_YET 清空）。
+//     FACT-003 按 v1.3 正反例断言；v1.1（2.4.0）扩到 77 条：NF-23 台账 COVERED=77/77（NOT_YET 清空）。
+//   - r2/r3/r4 变更：WARD-001/002/003/004/005/006 去噪与 replay 终态、VOICE-012 无跨章排除且行号=后一次、
+//     SEX-004 硬不可豁免、outfitDeclared、context/stats/status 增量键、audit-{ch,batch} 命名、export 写前打印。
 //   - PRD v1.4（QA-B4）：prose 对「以 --- 开头但 YAML-lite 解析失败」必须产出 DOC-005 BLOCKER，
 //     对无 frontmatter 纯文本不误报（见 NF-19/v1.4 两条测试）。
 //   - PRD v1.5（code-review H1/H2/H3/M1/M2/M5 + 阈值 1.5）：context 写前可用、章门禁含全局、
@@ -45,7 +48,7 @@ import {
 } from '../lib/novel-lint.mjs'
 
 // ---------------------------------------------------------------------------
-// 0. 冻结常量：PRD §5.4 规则目录（id / dimension / severity / fixRoute）
+// 0. 冻结常量：PRD §5.4 规则目录 + v1.2 §12 冻结补充（id / dimension / severity / fixRoute；77 条）
 // 级别一律全称（B=BLOCKER / M=MAJOR / m=MINOR / n=NIT / i=INFO）；
 // 路由 P=prose / B=bible / O=outline / C=config。
 // ---------------------------------------------------------------------------
@@ -70,6 +73,7 @@ const RULE_TABLE = [
   ['TIME-005', 'time', 'MAJOR', 'bible'],
   ['TIME-006', 'time', 'MINOR', 'prose'],
   ['TIME-007', 'time', 'MAJOR', 'prose'],
+  ['TIME-008', 'time', 'MINOR', 'prose'],
   ['PHYS-001', 'physics', 'MAJOR', 'prose'],
   ['PHYS-002', 'physics', 'BLOCKER', 'prose'],
   ['PHYS-003', 'physics', 'BLOCKER', 'prose'],
@@ -77,6 +81,12 @@ const RULE_TABLE = [
   ['PHYS-005', 'physics', 'BLOCKER', 'prose'],
   ['PHYS-006', 'physics', 'MAJOR', 'prose'],
   ['PHYS-007', 'physics', 'BLOCKER', 'bible'],
+  ['WARD-001', 'wardrobe', 'BLOCKER', 'bible'],
+  ['WARD-002', 'wardrobe', 'BLOCKER', 'bible'],
+  ['WARD-003', 'wardrobe', 'MINOR', 'bible'],
+  ['WARD-004', 'wardrobe', 'MAJOR', 'prose'],
+  ['WARD-005', 'wardrobe', 'MAJOR', 'prose'],
+  ['WARD-006', 'wardrobe', 'MINOR', 'bible'],
   ['DLG-001', 'dialogue', 'BLOCKER', 'prose'],
   ['DLG-002', 'dialogue', 'BLOCKER', 'bible'],
   ['DLG-003', 'dialogue', 'MINOR', 'prose'],
@@ -101,6 +111,12 @@ const RULE_TABLE = [
   ['OUT-003', 'outline', 'MAJOR', 'outline'],
   ['OUT-004', 'outline', 'MAJOR', 'prose'],
   ['OUT-005', 'outline', 'MINOR', 'outline'],
+  ['SEX-001', 'explicit', 'MAJOR', 'prose'],
+  ['SEX-002', 'explicit', 'MAJOR', 'prose'],
+  ['SEX-003', 'explicit', 'MINOR', 'prose'],
+  ['SEX-004', 'explicit', 'BLOCKER', 'bible'],
+  ['SEX-005', 'explicit', 'MAJOR', 'prose'],
+  ['SEX-006', 'explicit', 'MAJOR', 'prose'],
   ['VOICE-001', 'voice', 'BLOCKER', 'prose'],
   ['VOICE-002', 'voice', 'MAJOR', 'prose'],
   ['VOICE-003', 'voice', 'MINOR', 'prose'],
@@ -112,6 +128,8 @@ const RULE_TABLE = [
   ['VOICE-009', 'voice', 'MINOR', 'prose'],
   ['VOICE-010', 'voice', 'INFO', 'prose'],
   ['VOICE-011', 'voice', 'MAJOR', 'prose'],
+  ['VOICE-012', 'voice', 'MAJOR', 'prose'],
+  ['VOICE-013', 'voice', 'MINOR', 'prose'],
 ]
 
 const RULES_BY_ID = new Map(
@@ -119,7 +137,7 @@ const RULES_BY_ID = new Map(
 )
 const ALL_RULE_IDS = RULE_TABLE.map((row) => row[0])
 const SEVERITIES = ['BLOCKER', 'MAJOR', 'MINOR', 'NIT', 'INFO']
-const DIMENSIONS = new Set(['structure', 'space', 'time', 'physics', 'dialogue', 'character', 'fact', 'hook', 'outline', 'voice'])
+const DIMENSIONS = new Set(['structure', 'space', 'time', 'physics', 'wardrobe', 'dialogue', 'character', 'fact', 'hook', 'outline', 'explicit', 'voice'])
 const FIX_ROUTES = new Set(['prose', 'bible', 'outline', 'config'])
 
 // NF-23 覆盖台账：只由真实命中断言（expectRule）累积。
@@ -408,11 +426,11 @@ function textAsChapter(body) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. NF-03 规则目录契约（62 条 + 元数据 + 非空洞自测）
+// 4. NF-03 规则目录契约（77 条 + 元数据 + 非空洞自测）
 // ---------------------------------------------------------------------------
-test('NF-03 RULES：恰 62 条、id 唯一且匹配 ^[A-Z]+-\\d{3}$、精确集合等于 PRD §5.4', () => {
+test('NF-03 RULES：恰 77 条、id 唯一且匹配 ^[A-Z]+-\\d{3}$、精确集合等于 PRD §5.4 + v1.2 冻结表', () => {
   assert.ok(Array.isArray(RULES), 'RULES 必须是数组')
-  assert.equal(RULES.length, 62, 'RULES 必须恰 62 条')
+  assert.equal(RULES.length, 77, 'RULES 必须恰 77 条')
   const ids = RULES.map((rule) => rule.id)
   assert.equal(new Set(ids).size, ids.length, 'RULES.id 必须唯一')
   for (const id of ids) assert.match(id, /^[A-Z]+-\d{3}$/, `规则 id 格式非法：${id}`)
@@ -545,6 +563,7 @@ test('NF-01 scaffoldProject：产出 PRD §3 全部路径，schema/created/skipp
       'bible/space.json',
       'bible/facts.jsonl',
       'bible/hooks.jsonl',
+      'bible/wardrobe.jsonl',
       'outline/outline.json',
       'summaries.md',
       'style/style.md',
@@ -1289,7 +1308,7 @@ test('NF-17 --strict 下 BLOCKER/MAJOR 豁免被跳过并计入跳过数', async
 // ---------------------------------------------------------------------------
 test('导出契约：SCHEMA_VERSION/VERSION 常量与 7 个 API 类型', () => {
   assert.equal(SCHEMA_VERSION, 'novel-forge/v1', 'SCHEMA_VERSION 必须逐字冻结')
-  assert.equal(VERSION, '1.0.0', 'VERSION 必须逐字冻结')
+  assert.equal(VERSION, '1.1.0', 'VERSION 必须逐字冻结（2.4.0 升级 = 引擎 1.1.0）')
   const api = { scaffoldProject, lintProject, lintChapterText, analyzeVoice, renderReport, runCli }
   for (const [name, value] of Object.entries(api)) assert.equal(typeof value, 'function', `${name} 必须导出为函数`)
 })
@@ -1574,12 +1593,12 @@ test('NF-19/v1.5 H3 --report 副本写盘失败 → lint exit 2 + stderr 非空'
   })
 })
 
-// M1：prose 与 lintChapterText 规则面一致 —— DOC-006（空正文）不得静默丢失；
-// prose findings 只允许 DOC-005/006 + VOICE-001…011，**不含 DOC-007**。
+// M1（v1.2 §12.1 修订）：prose 与 lintChapterText 规则面一致 —— 冻结 14 条：
+// DOC-005/006 + VOICE-001…012；VOICE-013 与 SEX-* 仅项目 lint，prose 永不出现。
 const PROSE_ALLOWED_RULES = new Set([
   'DOC-005',
   'DOC-006',
-  ...Array.from({ length: 11 }, (_, index) => `VOICE-${String(index + 1).padStart(3, '0')}`),
+  ...Array.from({ length: 12 }, (_, index) => `VOICE-${String(index + 1).padStart(3, '0')}`),
 ])
 
 test('NF-19/v1.5 M1 prose 规则面：空正文 → DOC-006 BLOCKER；findings ⊆ {DOC-005,DOC-006,VOICE-001…011} 且不含 DOC-007', async () => {
@@ -1773,6 +1792,1004 @@ test('F4/v1.7 renderReport：title 含 | 与换行 → 输出 \\| 且不撑破�
       `标题行不得出现裸 |（实际：${firstLine}）`
     )
     assert.ok(!/\n## 伪造小节/.test(md), 'title 中的换行不得注入伪段落/伪表头')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// 14d. v1.1（2.4.0）新规则 / 新命令（PRD §12 冻结；先红后绿）
+// ---------------------------------------------------------------------------
+const NEW_RULE_IDS = [
+  'WARD-001', 'WARD-002', 'WARD-003', 'WARD-004', 'WARD-005', 'WARD-006',
+  'SEX-001', 'SEX-002', 'SEX-003', 'SEX-004', 'SEX-005', 'SEX-006',
+  'TIME-008', 'VOICE-012', 'VOICE-013',
+]
+
+async function writeUtf8(file, text) {
+  await writeFile(file, text, 'utf8')
+}
+
+let patchedCopySeed = 0
+/** 复制当前夹具到同级新目录并做唯一片段替换（正/负例独立，不污染原副本）。 */
+async function patchedCopy(project, relFile, from, to) {
+  patchedCopySeed += 1
+  const target = `${project}__patched_${patchedCopySeed}`
+  await cp(project, target, { recursive: true })
+  const file = path.join(target, ...relFile.split('/'))
+  const text = await readFile(file, 'utf8')
+  assert.ok(text.includes(from), `${relFile} 应包含待替换片段：${String(from).slice(0, 40)}`)
+  assert.equal(text.indexOf(from), text.lastIndexOf(from), `${relFile} 中待替换片段必须唯一：${String(from).slice(0, 40)}`)
+  await writeFile(file, text.replace(from, to), 'utf8')
+  return target
+}
+
+async function readProjectJson(project) {
+  return JSON.parse(await readFile(path.join(project, 'project.json'), 'utf8'))
+}
+
+async function writeProjectJson(project, value) {
+  await writeUtf8(path.join(project, 'project.json'), `${JSON.stringify(value, null, 2)}\n`)
+}
+
+test('T-RULE-77-1/2 元数据：15 条新规则在 RULES 中，维度 12 项，severity/fixRoute 与冻结表一致', () => {
+  assert.equal(RULES.length, 77, 'RULES 必须恰 77 条')
+  assert.equal(new Set(RULES.map((rule) => rule.id)).size, 77, 'id 必须唯一')
+  for (const id of NEW_RULE_IDS) {
+    const meta = RULES_BY_ID.get(id)
+    assert.ok(meta, `新规则 ${id} 必须在 RULE_TABLE 中`)
+    const rule = RULES.find((entry) => entry.id === id)
+    assert.ok(rule, `新规则 ${id} 必须在 RULES 中`)
+    assert.equal(rule.dimension, meta.dimension, `${id} dimension 不一致`)
+    assert.equal(rule.severity, meta.severity, `${id} severity 不一致`)
+    assert.equal(rule.fixRoute, meta.fixRoute, `${id} fixRoute 不一致`)
+    assert.ok(DIMENSIONS.has(rule.dimension), `${id} dimension 必须合法`)
+  }
+  assert.equal(DIMENSIONS.size, 12, '维度白名单必须是 12 项')
+  assert.ok(DIMENSIONS.has('wardrobe') && DIMENSIONS.has('explicit'))
+})
+
+test('T-NO-VACUOUS：每条新规则在对应夹具上真实命中（删实现必红），明细见各 T-WARD/T-SEX/T-TIME/T-VOICE 用例', async () => {
+  assert.deepEqual(
+    RULES.map((rule) => rule.id).sort(),
+    [...ALL_RULE_IDS].sort(),
+    'RULES 与 RULE_TABLE 必须双向等值'
+  )
+  const missing = NEW_RULE_IDS.filter((id) => !RULES.some((rule) => rule.id === id))
+  assert.deepEqual(missing, [], `RULES 缺少新规则：${missing.join(', ')}`)
+  assert.deepEqual(NOT_YET, [], 'NOT_YET 必须为空（15 条新规则均有靶向命中）')
+})
+
+test('T-WARD-001/006 正反例：未登记 id → WARD-001 BLOCKER；条目缺 source/ref → WARD-006 MINOR；删除违例后各自不命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const report = await lintProject(project)
+    assertReportConsistency(report)
+    expectRule(report, 'WARD-001')
+    expectRule(report, 'WARD-006')
+    assert.equal(report.findings.find((finding) => finding.rule === 'WARD-001').severity, 'BLOCKER')
+    expectNoRule(await lintProject(await patchedCopy(project, 'chapters/ch-001.md', '      - {item: w-missing, op: wear}\n', '')), 'WARD-001')
+    expectNoRule(
+      await lintProject(await patchedCopy(project, 'bible/wardrobe.jsonl', '{"id":"w05","name":"丝质长袜","kind":"shoes","source":"","status":"owned","aliases":[],"acquiredChapter":3,"notes":""}\n', '')),
+      'WARD-006'
+    )
+  })
+})
+
+test('T-WARD-002 正反例：穿 status=lost 衣物 → BLOCKER；status 改回 owned → 不命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const report = await lintProject(project)
+    const ward002 = expectRule(report, 'WARD-002')
+    assert.match(ward002.message, /status=lost/, 'WARD-002 message 必须写明 status')
+    expectNoRule(await lintProject(await patchedCopy(project, 'bible/wardrobe.jsonl', '"status":"lost"', '"status":"owned"')), 'WARD-002')
+  })
+})
+
+test('T-WARD-003 正反例：proseCheck=true 时自创女装词命中 MINOR；台账别名/开关关闭不命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const report = await lintProject(project)
+    const ward003 = expectRule(report, 'WARD-003')
+    assert.match(ward003.message, /丝绒吊带裙|酒红色丝绒/, 'WARD-003 必须点名自创衣物')
+    assert.ok(Number.isInteger(ward003.line) && ward003.line > 1, 'WARD-003 必须带正文行号')
+    const covered = await patchedCopy(project, 'chapters/ch-001.md', '酒红色丝绒吊带裙', '白色蕾丝吊带裙')
+    expectNoRule(await lintProject(covered), 'WARD-003')
+    const off = await patchedCopy(project, 'project.json', '"proseCheck": true', '"proseCheck": false')
+    expectNoRule(await lintProject(off), 'WARD-003')
+  })
+})
+
+test('T-WARD-004 正反例：相邻场景 worn 变化无 ops → MAJOR；补 ops 交代后不命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    expectRule(await lintProject(project), 'WARD-004')
+    const explained = await patchedCopy(
+      project,
+      'chapters/ch-001.md',
+      '    light: day\n    outfit: [w03]\n',
+      '    light: day\n    outfit: [w03]\n    outfit_ops:\n      - {item: w01, op: remove}\n      - {item: w-missing, op: remove}\n      - {item: w03, op: wear}\n'
+    )
+    expectNoRule(await lintProject(explained, { chapter: 1 }), 'WARD-004')
+  })
+})
+
+test('T-WARD-005 正反例：nudity=full 且 outfit 非空 → MAJOR；改 nudity=none 不命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    expectRule(await lintProject(project), 'WARD-005')
+    expectNoRule(await lintProject(await patchedCopy(project, 'chapters/ch-002.md', '    nudity: full', '    nudity: none')), 'WARD-005')
+  })
+})
+
+test('T-WARD-002 R1：lose 后再穿必须命中（用场景末 replay 状态，不看账本初始 status）', async () => {
+  await withFixture('wardrobe-lose-wear', async (project) => {
+    const report = await lintProject(project)
+    const ward002 = report.findings.filter((finding) => finding.rule === 'WARD-002')
+    // ch1 = wear+lose（场景末不穿着 → 不报）；ch2 = 再穿（场景末穿着且 replay status=lost → 必须报）；ch3 = wear+remove（场景末不穿着 → 不报）
+    expectRule(report, 'WARD-002')
+    assert.equal(ward002.length, 1, `只应报 ch-2 一处（实际 ${ward002.length}：${ward002.map((finding) => finding.file + ':' + finding.line).join(', ')}）`)
+    assert.equal(ward002[0].locator, 'ch2-s1', '应命中 ch-2 再穿场景')
+    assert.match(ward002[0].message, /status=lost/, 'message 必须给出场景末 replay 状态 lost')
+    // 非空洞：把 ch-2 的 wear 换成 remove（场景末不穿着）→ 不再命中
+    const removed = await patchedCopy(project, 'chapters/ch-002.md', '      - {item: w1, op: wear}', '      - {item: w1, op: remove}')
+    expectNoRule(await lintProject(removed), 'WARD-002')
+    // 同日 wear+remove 不误报（ch-2 同场加 remove 验证）
+    const sameDay = await patchedCopy(project, 'chapters/ch-002.md', '      - {item: w1, op: wear}', '      - {item: w1, op: wear}\n      - {item: w1, op: remove}')
+    expectNoRule(await lintProject(sameDay), 'WARD-002')
+  })
+})
+
+test('T-WARD-005 R4：nudity=full 但 replay/worn 仍非空 → 命中；同场 ops 全 remove 后不命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    // 正例：去掉 outfit 快照，但上一场景继承的 worn（w03）仍非空
+    const inherited = await patchedCopy(project, 'chapters/ch-002.md', '    outfit: [w01]\n    nudity: full', '    nudity: full')
+    expectRule(await lintProject(inherited), 'WARD-005')
+    // 负例：同场景 outfit_ops 把继承的衣物 remove 掉 → 场景末 worn 为空 + 快照为空 → 不命中
+    const cleared = await patchedCopy(
+      project,
+      'chapters/ch-002.md',
+      '    outfit: [w01]\n    nudity: full',
+      '    nudity: full\n    outfit_ops:\n      - {item: w03, op: remove}'
+    )
+    expectNoRule(await lintProject(cleared), 'WARD-005')
+    // nudity: partial 不触发（L5 边界）
+    expectNoRule(await lintProject(await patchedCopy(project, 'chapters/ch-002.md', '    nudity: full', '    nudity: partial')), 'WARD-005')
+  })
+})
+
+test('T-WARD-004 R5：worn 变化不再豁免 underwear/accessory（仅饰品变化也必须 ops 交代）', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    // ch-3 相对上一章末（w01）只多出 accessory w04（借出状态）→ 旧实现被豁免，新实现必须命中 WARD-004
+    const accessory = await patchedCopy(project, 'chapters/ch-003.md', '    outfit: [w01]', '    outfit: [w01, w04]')
+    const report = await lintProject(accessory, { chapter: 3 })
+    expectRule(report, 'WARD-004')
+    // 补 ops 交代后不命中（说明命中由「无 ops」触发，不是恒真）
+    const explained = await patchedCopy(
+      accessory,
+      'chapters/ch-003.md',
+      '    outfit: [w01, w04]',
+      '    outfit: [w01, w04]\n    outfit_ops:\n      - {item: w04, op: wear}'
+    )
+    expectNoRule(await lintProject(explained, { chapter: 3 }), 'WARD-004')
+  })
+})
+
+test('T-WARD-002 去噪：同一件丢失衣物跨 5 章只报 1 条（继承穿着不重复报，取首个触发场景）', async () => {
+  await withFixture('wardrobe-carryover', async (project) => {
+    const report = await lintProject(project)
+    const ward002 = report.findings.filter((finding) => finding.rule === 'WARD-002')
+    expectRule(report, 'WARD-002')
+    assert.equal(
+      ward002.length,
+      1,
+      `同一件丢失衣物跨 5 章应只报 1 条（实际 ${ward002.length}：${ward002.map((finding) => `${finding.file}:${finding.line}`).join(', ')}）`
+    )
+    assert.equal(ward002[0].locator, 'ch1-s1', '应取首个触发场景 ch1-s1')
+    assert.match(ward002[0].message, /status=lost/)
+    // 非空洞：把触发动作换成穿「owned」衣物 → 不再命中
+    const owned = await patchedCopy(project, 'chapters/ch-001.md', '      - {item: w02, op: wear}', '      - {item: w01, op: wear}')
+    expectNoRule(await lintProject(owned), 'WARD-002')
+  })
+})
+
+test('T-WARD-001 去重：同一未登记衣物同章多处引用只报 1 条，跨章各报 1 条', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const sameChapter = await patchedCopy(
+      project,
+      'chapters/ch-001.md',
+      '    light: day\n    outfit: [w03]\n',
+      '    light: day\n    outfit: [w03]\n    outfit_ops:\n      - {item: w-missing, op: wear}\n      - {item: w03, op: wear}\n      - {item: w01, op: remove}\n'
+    )
+    const sameChapterReport = await lintProject(sameChapter)
+    assert.equal(
+      sameChapterReport.findings.filter((finding) => finding.rule === 'WARD-001').length,
+      1,
+      `同章同一未登记衣物多处引用应只报 1 条（实际 ${sameChapterReport.findings.filter((finding) => finding.rule === 'WARD-001').length}）`
+    )
+    const crossChapter = await patchedCopy(
+      project,
+      'chapters/ch-002.md',
+      '    light: night\n',
+      '    light: night\n    outfit_ops:\n      - {item: w-missing, op: wear}\n'
+    )
+    const crossChapterReport = await lintProject(crossChapter)
+    const ward001 = crossChapterReport.findings.filter((finding) => finding.rule === 'WARD-001')
+    assert.equal(ward001.length, 2, `跨章各报 1 条（实际 ${ward001.length}：${ward001.map((finding) => finding.locator).join(', ')}）`)
+  })
+})
+
+test('T-WARD-003 去噪：非衣物通用词（浴巾/毛巾/床单…）不计入自创衣物候选；真实服装词仍命中', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const towel = await patchedCopy(project, 'chapters/ch-001.md', '她换上了那条酒红色丝绒吊带裙', '她把一条白色浴巾裹在身上')
+    expectNoRule(await lintProject(towel), 'WARD-003')
+    const blanket = await patchedCopy(project, 'chapters/ch-001.md', '她换上了那条酒红色丝绒吊带裙', '她拉起一条米白色毯子披在肩上')
+    expectNoRule(await lintProject(blanket), 'WARD-003')
+    // 词表只删通用词，不改判定框架：真实服装词仍能命中
+    const garment = await patchedCopy(project, 'chapters/ch-001.md', '她换上了那条酒红色丝绒吊带裙', '她换上了那条酒红色丝绒套裙')
+    expectRule(await lintProject(garment), 'WARD-003')
+  })
+})
+
+test('T-WARD-COMPAT 兼容：无 wardrobe.jsonl 的旧项目零 WARD findings（clean/clean-mini 原样）', async () => {
+  for (const fixture of ['clean', 'clean-mini']) {
+    await withFixture(fixture, async (project) => {
+      const report = await lintProject(project)
+      for (const id of ['WARD-001', 'WARD-002', 'WARD-003', 'WARD-004', 'WARD-005', 'WARD-006']) expectNoRule(report, id)
+      assert.ok(await readFile(path.join(project, 'bible', 'wardrobe.jsonl'), 'utf8').then(() => false, () => true), `${fixture} 夹具不得有 wardrobe.jsonl`)
+    })
+  }
+})
+
+test('T-WARD-EMPTY 双基线：init 空台账 + 无 outfit 章节 → lint PASS 且 0 findings', async () => {
+  await withTmp(async (dir) => {
+    const project = path.join(dir, 'empty-ledger')
+    const scoped = await scaffoldProject(project, { title: '空台账' })
+    assert.equal(scoped.ok, true)
+    assert.ok(scoped.created.includes('bible/wardrobe.jsonl'), 'init 必须创建空 wardrobe.jsonl')
+    assert.equal(await readFile(path.join(project, 'bible', 'wardrobe.jsonl'), 'utf8'), '', 'wardrobe.jsonl 必须是 0 字节空台账')
+    const cfg = await readProjectJson(project)
+    cfg.chapterWords = 300
+    cfg.chapterWordsTolerance = 0.8
+    await writeProjectJson(project, cfg)
+    await writeUtf8(
+      path.join(project, 'chapters', 'ch-001.md'),
+      '---\nchapter: 1\ntitle: 空章\npov: lin-jin\nday: 1\n---\n雨停了。林烬把窗推开，屋里的空气慢慢凉下来。他站在窗边看了一会儿，院子里的水洼映着天光，风一吹就皱起来。楼下有人在收摊，铁架子的声音一下一下，隔着墙传上来。他没有下去，只把窗关上，回到桌边坐下。\n'
+    )
+    await writeUtf8(path.join(project, 'outline', 'outline.json'), `${JSON.stringify({ chapters: [{ chapter: 1, title: '空章', scenes: [] }] }, null, 2)}\n`)
+    await appendFile(path.join(project, 'summaries.md'), '\n## ch-001 空章\n林烬在空屋里等雨停。\n')
+    const report = await lintProject(project)
+    assertReportConsistency(report)
+    assert.equal(report.verdict, 'PASS', `空台账新项目必须 PASS（实际 findings：${rulesOf(report)}）`)
+    assert.equal(report.findings.length, 0, `空台账 + 无 outfit 必须 0 findings（实际：${rulesOf(report)}）`)
+  })
+})
+
+test('T-SEX-001/002/003 正反例：L4 下密度/声音/委婉语不达标各命中；达标章（scoped ch-1）不命中', async () => {
+  await withFixture('explicit-l4', async (project) => {
+    const report = await lintProject(project)
+    assertReportConsistency(report)
+    expectRule(report, 'SEX-001')
+    expectRule(report, 'SEX-002')
+    expectRule(report, 'SEX-003')
+    const healthy = await lintProject(project, { chapter: 1 })
+    expectNoRule(healthy, 'SEX-001')
+    expectNoRule(healthy, 'SEX-002')
+    expectNoRule(healthy, 'SEX-003')
+  })
+})
+
+test('T-SEX-004 红线：intimate 场景含 age=17 → BLOCKER；age 改 22 后不命中（age 缺失同样 BLOCKER）', async () => {
+  await withFixture('explicit-l4', async (project) => {
+    const report = await lintProject(project)
+    const sex004 = expectRule(report, 'SEX-004')
+    assert.equal(sex004.severity, 'BLOCKER')
+    assert.equal(sex004.file, 'bible/characters.jsonl')
+    assert.match(sex004.message, /minor-char/)
+    expectNoRule(await lintProject(await patchedCopy(project, 'bible/characters.jsonl', '"age":17', '"age":22')), 'SEX-004')
+    const noAge = await patchedCopy(project, 'bible/characters.jsonl', '"age":17,"birthYear":2009', '"birthYear":2009')
+    expectRule(await lintProject(noAge), 'SEX-004')
+  })
+})
+
+test('T-SEX-005 正反例：场景字数不足 + 缺 *** 无法定位 → 两条 MAJOR；达标章不命中', async () => {
+  await withFixture('explicit-l4', async (project) => {
+    const report = await lintProject(project)
+    const sex005 = report.findings.filter((finding) => finding.rule === 'SEX-005')
+    expectRule(report, 'SEX-005')
+    assert.ok(sex005.some((finding) => /字数/.test(finding.message)), `应有字数不足的 SEX-005：${sex005.map((f) => f.message).join(' | ')}`)
+    assert.ok(sex005.some((finding) => /无法定位场景文本/.test(finding.message)), `应有无法定位场景文本的 SEX-005：${sex005.map((f) => f.message).join(' | ')}`)
+    expectNoRule(await lintProject(project, { chapter: 1 }), 'SEX-005')
+  })
+})
+
+test('T-SEX-006 组合要素：L4 未达标聚合一条并列出全部缺项；L2 档位不命中（档位差异非空洞）', async () => {
+  await withFixture('explicit-l4', async (project) => {
+    const report = await lintProject(project)
+    const sex006 = expectRule(report, 'SEX-006')
+    for (const token of ['直呼器官种数', '缺高潮', '缺体液', '缺拟声', '冷段占比']) {
+      assert.ok(sex006.message.includes(token), `SEX-006 message 必须列出缺项 ${token}（实际：${sex006.message}）`)
+    }
+    expectNoRule(await lintProject(project, { chapter: 1 }), 'SEX-006')
+    const l2 = await patchedCopy(project, 'project.json', '"explicitProfile": { "level": 4 }', '"explicitProfile": { "level": 2 }')
+    expectNoRule(await lintProject(l2), 'SEX-006')
+  })
+})
+
+test('T-SEX-COMPAT 兼容：level 缺省/0 → 6 条 SEX 零 findings；clean/clean-mini 不变', async () => {
+  for (const fixture of ['clean', 'clean-mini']) {
+    await withFixture(fixture, async (project) => {
+      const report = await lintProject(project)
+      for (const id of ['SEX-001', 'SEX-002', 'SEX-003', 'SEX-004', 'SEX-005', 'SEX-006']) expectNoRule(report, id)
+      assert.equal(report.stats.explicit.level, 0)
+      assert.deepEqual(report.stats.explicit, {
+        level: 0, scenes: 0, sceneWords: 0, density: 0, euphemismRatio: null, anatomyHits: 0, vocalLines: 0,
+      })
+    })
+  }
+  await withFixture('explicit-l4', async (project) => {
+    const off = await patchedCopy(project, 'project.json', '"explicitProfile": { "level": 4 }', '"explicitProfile": { "level": 0 }')
+    const report = await lintProject(off)
+    for (const id of ['SEX-001', 'SEX-002', 'SEX-003', 'SEX-004', 'SEX-005', 'SEX-006']) expectNoRule(report, id)
+  })
+})
+
+test('T-TIME-008 正反例：Δ2 命中 MINOR、Δ1 不命中、gap 声明豁免、flashback 豁免', async () => {
+  await withFixture('timeline-gap', async (project) => {
+    const report = await lintProject(project)
+    const time008 = report.findings.filter((finding) => finding.rule === 'TIME-008')
+    expectRule(report, 'TIME-008')
+    assert.equal(time008.length, 1, `只允许 ch-2（Δ2）命中，实际 ${time008.length} 条`)
+    assert.ok(time008[0].file.endsWith('ch-002.md'), `TIME-008 应指向 ch-002.md（实际 ${time008[0].file}）`)
+    const gapPatched = await patchedCopy(project, 'chapters/ch-002.md', '    light: day\n', '    light: day\n    gap: "两天后"\n')
+    expectNoRule(await lintProject(gapPatched), 'TIME-008')
+    const fbPatched = await patchedCopy(project, 'chapters/ch-002.md', '    light: day\n', '    light: day\n    flashback: true\n')
+    expectNoRule(await lintProject(fbPatched), 'TIME-008')
+    const delta1a = await patchedCopy(project, 'chapters/ch-002.md', '    day: 3\n    clock: "16:00"', '    day: 2\n    clock: "16:00"')
+    const delta1b = await patchedCopy(delta1a, 'chapters/ch-003.md', 'day: 4\nscenes:', 'day: 3\nscenes:')
+    const delta1 = await patchedCopy(delta1b, 'chapters/ch-003.md', '    day: 4\n    clock: "08:00"', '    day: 3\n    clock: "08:00"')
+    const delta1Report = await lintProject(delta1)
+    const rows = delta1Report.findings.filter((finding) => finding.rule === 'TIME-008')
+    assert.deepEqual(rows, [], `Δ1 不得命中 TIME-008（实际 ${rows.map((row) => row.message).join(' | ')}）`)
+  })
+})
+
+test('T-VOICE-012 正反例：同章 ≥8 字句重复 2 次 → MAJOR 带行号；4 字短语重复不命中；跨章出现的句子仍按同章重复报（R2）', async () => {
+  await withFixture('repetition-book', async (project) => {
+    const report = await lintProject(project)
+    const voice012 = expectRule(report, 'VOICE-012')
+    assert.equal(voice012.severity, 'MAJOR')
+    assert.ok(Number.isInteger(voice012.line) && voice012.line > 1, 'VOICE-012 必须带正文行号')
+    const all = report.findings.filter((finding) => finding.rule === 'VOICE-012')
+    assert.ok(all.length >= 6, `第 1/2/3 章各有 2 组同章重复，应 ≥6 条（实际 ${all.length}）`)
+    // R2：跨章出现的同一句（「雨落在旧楼的铁皮屋顶上。」在 3 章都有）不得被排除出 VOICE-012
+    assert.ok(
+      all.some((finding) => finding.message.includes('雨落在旧楼的铁皮屋顶上')),
+      `跨章出现的句子仍必须按同章重复报 VOICE-012（实际：${all.map((finding) => finding.message.slice(0, 30)).join(' | ')}）`
+    )
+    assert.ok(
+      !all.some((finding) => finding.message.includes('快点回来')),
+      '≤4 字短语重复不得计入 VOICE-012'
+    )
+    // 反向：把 ch-1 的两组重复各去掉一处 → 该章不再命中
+    const fixedA = await patchedCopy(project, 'chapters/ch-001.md', '---\n楼道里有人在拖箱子。', '---\n楼道里有人搬东西。')
+    const fixed = await patchedCopy(fixedA, 'chapters/ch-001.md', '雨落在旧楼的铁皮屋顶上。他站起来', '雨点落在铁皮上。他站起来')
+    expectNoRule(await lintProject(fixed, { chapter: 1 }), 'VOICE-012')
+  })
+})
+
+test('T-VOICE-013 正反例：≥10 字句跨 3 章累计 6 次 → MINOR（file=首次命中章）；仅 2 次不命中', async () => {
+  await withFixture('repetition-book', async (project) => {
+    const report = await lintProject(project)
+    const voice013 = report.findings.filter((finding) => finding.rule === 'VOICE-013')
+    expectRule(report, 'VOICE-013')
+    assert.equal(voice013.length, 1, `同句只应报 1 条（实际 ${voice013.length}）`)
+    assert.ok(voice013[0].file.endsWith('ch-001.md'), `VOICE-013 file 必须是首次命中章（实际 ${voice013[0].file}）`)
+    assert.match(voice013[0].message, /跨 \d+ 章累计出现 6 次/, 'VOICE-013 message 必须给出跨章累计次数')
+    assert.ok(!voice013.some((finding) => finding.message.includes('那扇门在走廊尽头')), '仅 2 次的句子不得命中 VOICE-013')
+    expectRule(await lintProject(project, { chapter: 1 }), 'VOICE-013')
+    expectNoRule(await lintProject(project, { chapter: 2 }), 'VOICE-013')
+  })
+})
+
+test('T-STATS/STATUS 形状：stats 三新键与 status 三新键（clean-mini 基线值）', async () => {
+  await withFixture('clean-mini', async (project) => {
+    const report = await lintProject(project)
+    assertReportConsistency(report)
+    assert.ok(report.stats.wardrobe && typeof report.stats.wardrobe === 'object')
+    assert.deepEqual(Object.keys(report.stats.wardrobe).sort(), ['active', 'conflicts', 'items', 'lost'])
+    assert.ok(report.stats.repetition && Array.isArray(report.stats.repetition.topRepeated))
+    assert.equal(typeof report.stats.repetition.sameChapterHits, 'number')
+    assert.ok(report.stats.explicit && report.stats.explicit.level === 0)
+    const res = await cli(['status', project, '--json'])
+    assert.equal(res.code, 0)
+    const status = JSON.parse(res.out)
+    assert.deepEqual(Object.keys(status.storyClock).sort(), ['chapter', 'clock', 'day', 'weekday'])
+    assert.equal(status.storyClock.day, 1)
+    assert.deepEqual(Object.keys(status.nextAuditDue).sort(), ['dueAtChapter', 'lastAuditChapter'])
+    assert.deepEqual(status.nextAuditDue, { lastAuditChapter: 0, dueAtChapter: 5 })
+    assert.deepEqual(Object.keys(status.wardrobe).sort(), ['active', 'items', 'lost'])
+    assert.deepEqual(status.wardrobe, { active: 0, items: 0, lost: 0 })
+    await mkdir(path.join(project, 'reports'), { recursive: true })
+    await writeUtf8(path.join(project, 'reports', 'audit-ch-003.md'), '# 审计 ch-3\n')
+    const audited = JSON.parse((await cli(['status', project, '--json'])).out)
+    assert.deepEqual(audited.nextAuditDue, { lastAuditChapter: 3, dueAtChapter: 8 }, 'nextAuditDue 必须由 audit-ch-NNN.md 推导')
+  })
+})
+
+test('T-REPORT-SECTIONS：renderReport 含衣橱/重复句/尺度小节，未启用显示「未启用」，五段骨架不破', async () => {
+  await withFixture('clean', async (project) => {
+    const md = renderReport(await lintProject(project))
+    for (const skeleton of ['# 小说门禁报告', '## 统计', '## 发现', '## 豁免', '## 下一步']) {
+      assert.ok(md.includes(skeleton), `renderReport 缺既有骨架：${skeleton}`)
+    }
+    for (const section of ['## 衣橱', '## 重复句', '## 尺度']) assert.ok(md.includes(section), `renderReport 缺新小节：${section}`)
+    assert.ok(md.includes('未启用'), '未启用信息必须显示「未启用」')
+  })
+})
+
+test('T-SCOPE：bible 级新规则（WARD-006/SEX-004）并入章门禁；VOICE-013 只在首次命中章；VOICE-012 只在本章', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const scoped = await lintProject(project, { chapter: 1 })
+    assert.ok(
+      scoped.findings.some((finding) => finding.rule === 'WARD-006' && finding.file === 'bible/wardrobe.jsonl'),
+      'WARD-006 是 bible 全局发现，必须并入 --chapter 门禁'
+    )
+  })
+  await withFixture('explicit-l4', async (project) => {
+    const scoped = await lintProject(project, { chapter: 1 })
+    assert.ok(
+      scoped.findings.some((finding) => finding.rule === 'SEX-004' && finding.file === 'bible/characters.jsonl'),
+      'SEX-004 是 bible 全局发现，必须并入 --chapter 门禁'
+    )
+  })
+  await withFixture('repetition-book', async (project) => {
+    expectRule(await lintProject(project, { chapter: 1 }), 'VOICE-013')
+    expectNoRule(await lintProject(project, { chapter: 2 }), 'VOICE-013')
+    expectRule(await lintProject(project, { chapter: 2 }), 'VOICE-012')
+  })
+})
+
+test('T-PROSE-FACE：prose findings ⊆ {DOC-005,DOC-006,VOICE-001..012}；VOICE-013/SEX-* 永不出现', async () => {
+  await withFixture('repetition-book', async (project) => {
+    const res = await cli(['prose', path.join(project, 'chapters', 'ch-001.md'), '--json'])
+    const report = JSON.parse(res.out)
+    assert.ok(report.findings.some((finding) => finding.rule === 'VOICE-012'), 'prose 必须能产出 VOICE-012')
+    for (const finding of report.findings) {
+      assert.ok(PROSE_ALLOWED_RULES.has(finding.rule), `prose 出现越界规则 ${finding.rule}`)
+      assert.notEqual(finding.rule, 'VOICE-013')
+      assert.ok(!finding.rule.startsWith('SEX-'))
+    }
+  })
+  await withFixture('explicit-l4', async (project) => {
+    const res = await cli(['prose', path.join(project, 'chapters', 'ch-001.md'), '--json'])
+    const report = JSON.parse(res.out)
+    for (const finding of report.findings) {
+      assert.ok(PROSE_ALLOWED_RULES.has(finding.rule), `prose 出现越界规则 ${finding.rule}`)
+      assert.ok(!finding.rule.startsWith('SEX-'), `prose 不得出现 ${finding.rule}`)
+    }
+  })
+})
+
+test('T-COMPAT-OLD：clean/clean-mini 升级后仍 PASS 且 0 findings；T-PERF < 2000ms', async () => {
+  for (const fixture of ['clean', 'clean-mini']) {
+    await withFixture(fixture, async (project) => {
+      const started = Date.now()
+      const report = await lintProject(project)
+      const elapsed = Date.now() - started
+      assertReportConsistency(report)
+      assert.equal(report.verdict, 'PASS', `${fixture} 必须仍 PASS（实际 ${rulesOf(report)}）`)
+      assert.equal(report.findings.length, 0, `${fixture} 必须 0 findings（实际 ${rulesOf(report)}）`)
+      assert.ok(elapsed < 2000, `lintProject(${fixture}) 必须 <2000ms（实际 ${elapsed}ms）`)
+    })
+  }
+})
+
+test('T-CLI-WARDROBE：--json 形状 + 非法 --chapter/缺目录 → 退出码 2', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const res = await cli(['wardrobe', project, '--json'])
+    assert.equal(res.code, 0)
+    const data = JSON.parse(res.out)
+    assert.deepEqual(Object.keys(data).sort(), ['chapters', 'conflicts', 'dir', 'items', 'ok'])
+    assert.ok(Array.isArray(data.items) && data.items.length >= 4)
+    assert.ok(data.items.every((item) => ['id', 'name', 'kind', 'status', 'ref', 'source'].every((key) => key in item)))
+    assert.ok(Array.isArray(data.chapters) && data.chapters.length >= 1)
+    assert.ok(data.chapters.every((row) => ['chapter', 'day', 'worn', 'ops'].every((key) => key in row)))
+    assert.ok(Array.isArray(data.conflicts) && data.conflicts.length >= 1)
+    assert.equal((await cli(['wardrobe', project, '--chapter', 'x'])).code, 2)
+    assert.equal((await cli(['wardrobe', path.join(project, 'nope')])).code, 2)
+    const scoped = await cli(['wardrobe', project, '--chapter', '1', '--json'])
+    assert.equal(scoped.code, 0)
+    assert.ok(JSON.parse(scoped.out).chapters.every((row) => row.chapter === 1))
+  })
+})
+
+test('T-CLI-TIMELINE：--json 形状 + 星期推导（startWeekday=2）', async () => {
+  await withFixture('timeline-gap', async (project) => {
+    const res = await cli(['timeline', project, '--json'])
+    assert.equal(res.code, 0)
+    const data = JSON.parse(res.out)
+    assert.deepEqual(Object.keys(data).sort(), ['chapters', 'dir', 'ok', 'pendingHooks', 'storyClock'])
+    assert.deepEqual(Object.keys(data.storyClock).sort(), ['chapter', 'clock', 'day', 'weekday'])
+    assert.equal(data.storyClock.day, 4)
+    assert.equal(data.storyClock.weekday, 5, 'startWeekday=2 + day4 ⇒ 周五(5)')
+    assert.equal(data.chapters.length, 3)
+    assert.deepEqual(data.chapters.map((row) => row.weekday), [2, 4, 5])
+    assert.ok(Array.isArray(data.pendingHooks))
+  })
+})
+
+test('T-CLI-EXPORT：裸命令合并稿 / --all 逐章 / --chapter+--visible 命名与 UTF-8 无 BOM / 覆盖打印路径', async () => {
+  await withFixture('clean', async (project, dir) => {
+    const merged = await cli(['export', project])
+    assert.equal(merged.code, 0)
+    const manuscript = await readFile(path.join(project, 'exports', 'manuscript.md'), 'utf8')
+    assert.ok(!manuscript.startsWith('---'), '合并稿不得含 frontmatter')
+    assert.ok(manuscript.includes('目录'), '合并稿必须含目录')
+    assert.ok(manuscript.includes('第 1 章'), '合并稿必须含章节标题')
+    assert.ok(merged.out.includes('导出：'), '必须打印目标路径')
+    const all = await cli(['export', project, '--all'])
+    assert.equal(all.code, 0)
+    await readFile(path.join(project, 'exports', 'ch-001.md'), 'utf8')
+    await readFile(path.join(project, 'exports', 'ch-002.md'), 'utf8')
+    const visibleDir = path.join(dir, 'visible')
+    const one = await cli(['export', project, '--chapter', '1', '--visible', visibleDir])
+    assert.equal(one.code, 0)
+    const written = (await readdir(visibleDir)).filter((name) => name.endsWith('.md'))
+    assert.equal(written.length, 1, `--visible 应写 1 个文件（实际 ${written.join(', ')}）`)
+    assert.ok(written[0].includes('_第001章_'), `文件名必须含 _第001章_（实际 ${written[0]}）`)
+    const bytes = await readFile(path.join(visibleDir, written[0]))
+    assert.ok(!(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf), '输出必须 UTF-8 无 BOM')
+    const again = await cli(['export', project, '--chapter', '1', '--visible', visibleDir])
+    assert.equal(again.code, 0)
+    assert.ok(again.out.includes('导出：'), '覆盖前必须打印目标路径')
+    assert.equal((await cli(['export', project, '--chapter', '1'])).code, 2, '--chapter 缺 --visible → 2')
+    assert.equal((await cli(['export', project, '--chapter', 'abc', '--visible', visibleDir])).code, 2)
+    assert.equal((await cli(['export', project, '--chapter', '1', '--visible', path.join(project, 'chapters')])).code, 2, '拒绝写入项目 chapters/')
+    assert.equal((await cli(['export', project, '--chapter', '1', '--visible', path.join(project, 'bible')])).code, 2, '拒绝写入项目 bible/')
+  })
+})
+
+test('T-CLI-EXPORT-DIRTY：reports/last.json verdict=FAIL 时 export 仍 exit 0 且 stdout 含警告', async () => {
+  await withFixture('clean', async (project) => {
+    await mkdir(path.join(project, 'reports'), { recursive: true })
+    await writeUtf8(path.join(project, 'reports', 'last.json'), `${JSON.stringify({ verdict: 'FAIL' })}\n`)
+    const res = await cli(['export', project])
+    assert.equal(res.code, 0, 'lint 未干净不得让 export exit 1')
+    assert.ok(res.out.includes('警告'), '必须给出脏门禁警告')
+    const json = await cli(['export', project, '--json'])
+    assert.equal(json.code, 0)
+  })
+})
+
+test('T-CLI-JSON-SHAPES：export --json 顶层键逐字冻结', async () => {
+  await withFixture('clean', async (project) => {
+    const res = await cli(['export', project, '--json'])
+    assert.equal(res.code, 0)
+    const data = JSON.parse(res.out.slice(res.out.indexOf('{')))
+    assert.deepEqual(Object.keys(data).sort(), ['dir', 'mode', 'ok', 'skipped', 'words', 'written'])
+    assert.equal(data.mode, 'merged')
+    assert.ok(Array.isArray(data.written) && data.written.length === 1)
+    assert.ok(data.words > 0)
+  })
+})
+
+test('T-CLI-INIT-EXPLICIT / T-INIT-SCAFFOLD：--explicit 0..4 写入、非法值 exit 2 零写入、--force 已存在 project.json 不重写并提示', async () => {
+  await withTmp(async (dir) => {
+    const p4 = path.join(dir, 'l4')
+    const init4 = await cli(['init', p4, '--title', '四档', '--explicit', '4'])
+    assert.equal(init4.code, 0)
+    assert.equal((await readProjectJson(p4)).explicitProfile.level, 4)
+    // L3：init --json 必须输出单个合法 JSON（不得混排人类可读行）
+    const jsonDir = path.join(dir, 'json-init')
+    const jsonInit = await cli(['init', jsonDir, '--title', 'JSON', '--explicit', '2', '--json'])
+    assert.equal(jsonInit.code, 0)
+    const initPayload = JSON.parse(jsonInit.out)
+    assert.deepEqual(Object.keys(initPayload).sort(), ['created', 'notices', 'ok', 'project', 'skipped'])
+    assert.equal(initPayload.ok, true)
+    assert.ok(Array.isArray(initPayload.created) && initPayload.created.includes('bible/wardrobe.jsonl'))
+    assert.equal((await readProjectJson(jsonDir)).explicitProfile.level, 2)
+    assert.equal(await readFile(path.join(p4, 'bible', 'wardrobe.jsonl'), 'utf8'), '', 'init 必须创建空 wardrobe.jsonl')
+    const scaffold = await scaffoldProject(path.join(dir, 'scaffold'), { title: '骨架' })
+    assert.ok(scaffold.created.includes('bible/wardrobe.jsonl'), 'T-INIT-SCAFFOLD：created[] 必须含 wardrobe.jsonl')
+    const bad = path.join(dir, 'bad')
+    const initBad = await cli(['init', bad, '--title', '坏值', '--explicit', '9'])
+    assert.equal(initBad.code, 2, '--explicit 9 必须 exit 2')
+    assert.equal(await readdir(bad).then(() => true, () => false), false, '非法 --explicit 必须零写入（目录都不创建）')
+    const p0 = path.join(dir, 'l0')
+    assert.equal((await cli(['init', p0, '--title', '关闭', '--explicit', '0'])).code, 0)
+    assert.equal((await readProjectJson(p0)).explicitProfile.level, 0)
+    const plain = path.join(dir, 'plain')
+    assert.equal((await cli(['init', plain, '--title', '无档位'])).code, 0)
+    assert.equal((await readProjectJson(plain)).explicitProfile.level, 0, '无 --explicit 默认 level 0')
+    assert.equal(await readFile(path.join(plain, 'bible', 'wardrobe.jsonl'), 'utf8'), '', '无 --explicit 也创建空台账（F6）')
+    const existing = path.join(dir, 'existing')
+    await mkdir(existing, { recursive: true })
+    const original = '{"schema":"novel-forge/v1","title":"旧项目"}\n'
+    await writeUtf8(path.join(existing, 'project.json'), original)
+    const force = await cli(['init', existing, '--title', '新标题', '--force', '--explicit', '4'])
+    assert.equal(force.code, 0)
+    assert.equal(await readFile(path.join(existing, 'project.json'), 'utf8'), original, '已存在 project.json 必须字节不变')
+    assert.ok(force.out.includes('未生效'), `stdout 必须提示 --explicit 未生效（实际：${force.out}）`)
+  })
+})
+
+test('T-COMPAT-INIT：init --force 只补缺——created 含 wardrobe.jsonl、skipped 不含、正文/事实/伏笔字节不变', async () => {
+  await withFixture('clean-mini', async (project) => {
+    const chapter = path.join(project, 'chapters', 'ch-001.md')
+    const facts = path.join(project, 'bible', 'facts.jsonl')
+    const hooks = path.join(project, 'bible', 'hooks.jsonl')
+    await appendFile(chapter, '\n作者新写的一段正文，绝不能被覆盖。\n')
+    await appendFile(facts, '{"id":"f-new","statement":"新事实","public":false,"truth":true,"revealAt":null}\n')
+    const watched = { chapter, facts, hooks }
+    const before = {}
+    for (const [key, file] of Object.entries(watched)) before[key] = await readFile(file, 'utf8')
+    const result = await scaffoldProject(project, { title: '最小的雨', force: true })
+    assert.equal(result.ok, true)
+    for (const [key, file] of Object.entries(watched)) assert.equal(await readFile(file, 'utf8'), before[key], `${key} 必须字节不变`)
+    assert.ok(result.created.includes('bible/wardrobe.jsonl'), 'created[] 必须含 wardrobe.jsonl')
+    assert.ok(!result.skipped.includes('bible/wardrobe.jsonl'), 'skipped[] 不得含 wardrobe.jsonl')
+  })
+})
+
+test('T-CLI-USAGE：rules --json 77 条；USAGE 含 wardrobe/timeline/export/--explicit', async () => {
+  const rules = await cli(['rules', '--json'])
+  assert.equal(rules.code, 0)
+  assert.equal(JSON.parse(rules.out).length, 77)
+  const help = await cli(['--help'])
+  assert.equal(help.code, 2)
+  for (const token of ['wardrobe', 'timeline', 'export', '--explicit']) assert.ok(help.out.includes(token), `USAGE 缺 ${token}`)
+  const table = await cli(['rules'])
+  assert.ok(table.out.includes('77 条'), 'rules 表头必须显示 77 条')
+})
+test('L1 explicitProfile 逐键覆盖：{level:4,minDensityPer1000:10} 覆盖该键、其余仍取 L4 默认', async () => {
+  await withFixture('explicit-l4', async (project) => {
+    const overridden = await patchedCopy(
+      project,
+      'project.json',
+      '"explicitProfile": { "level": 4 }',
+      '"explicitProfile": { "level": 4, "minDensityPer1000": 10 }'
+    )
+    const report = await lintProject(overridden)
+    // 覆盖生效：ch-2 密度 11.12 ≥ 10 → SEX-001 不再命中（默认 55 时会命中）
+    expectNoRule(report, 'SEX-001')
+    // 其余键仍取 L4 默认：字数下限仍 1500 → SEX-005 命中且 message 给出 1500
+    expectRule(report, 'SEX-005')
+    assert.ok(
+      report.findings.some((finding) => finding.rule === 'SEX-005' && finding.message.includes('1500')),
+      '未覆盖键必须回落到 L4 默认 1500'
+    )
+    // lintProject({config}) 深合并同样生效
+    const viaOptions = await lintProject(project, { config: { explicitProfile: { level: 4, minDensityPer1000: 10 } } })
+    expectNoRule(viaOptions, 'SEX-001')
+  })
+})
+
+test('L2 stats.wardrobe.conflicts 是 WARD findings 的镜像计数（PRD §12.1）', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const report = await lintProject(project)
+    const wardFindings = report.findings.filter((finding) => finding.rule.startsWith('WARD-'))
+    assert.ok(wardFindings.length > 0)
+    assert.equal(
+      report.stats.wardrobe.conflicts,
+      wardFindings.length,
+      `stats.wardrobe.conflicts(${report.stats.wardrobe.conflicts}) 必须等于 WARD findings 数(${wardFindings.length})`
+    )
+  })
+})
+
+test('L5 边界：WARD-001 同章去重 / gap 空串不豁免 TIME-008 / 引号内同句重复仍报 VOICE-012', async () => {
+  // ① WARD-001：同一未登记 item 在本章出现多次 → 1 条（去重）
+  await withFixture('wardrobe-lose-wear', async (project) => {
+    const unregistered = await patchedCopy(
+      project,
+      'chapters/ch-002.md',
+      '      - {item: w1, op: wear}\n',
+      '      - {item: w1, op: wear}\n      - {item: w-unknown, op: wear}\n      - {item: w-unknown, op: remove}\n'
+    )
+    const report = await lintProject(unregistered, { chapter: 2 })
+    assert.equal(
+      report.findings.filter((finding) => finding.rule === 'WARD-001').length,
+      1,
+      'WARD-001 同章同一未登记 item 只报 1 条'
+    )
+  })
+  // ② gap 空字符串不豁免 TIME-008
+  await withFixture('timeline-gap', async (project) => {
+    const emptyGap = await patchedCopy(project, 'chapters/ch-002.md', '    light: day\n', '    light: day\n    gap: ""\n')
+    expectRule(await lintProject(emptyGap), 'TIME-008')
+  })
+  // ③ 引号内的同句跨段落重复：按现有切句口径仍命中 VOICE-012
+  {
+    const quoted = lintChapterText(
+      '---\nchapter: 1\ntitle: 引号重复\npov: lin-jin\nday: 1\n---\n「现在还不能告诉你。」\n\n窗外有车经过，光扫过天花板。\n\n「现在还不能告诉你。」\n'
+    )
+    expectRule(quoted.findings, 'VOICE-012')
+  }
+})
+
+test('R3 夹具纯度守卫：test/fixtures/** 下不得出现 reports/ 产物（防原地 lint 污染）', async () => {
+  const walk = async (dir) => {
+    const entries = await readdir(dir, { withFileTypes: true })
+    const found = []
+    for (const entry of entries) {
+      const abs = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name === 'reports') found.push(abs)
+        else found.push(...(await walk(abs)))
+      }
+    }
+    return found
+  }
+  const polluted = await walk(FIXTURES)
+  assert.deepEqual(polluted, [], `夹具目录不得包含 reports/ 产物（请删除并改用临时副本验证）：${polluted.join(', ')}`)
+})
+
+test('R6 outfitDeclared：显式 `outfit: []` = 裸/真空（参与 replay 与 WARD-004），未声明≠空快照', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    // 显式空快照：上一场景仍穿着 w03，本场 outfit: [] 且无 ops → WARD-004 命中；nudity=full 则 WARD-005 不命中（真空正确）
+    const declaredEmpty = await patchedCopy(
+      project,
+      'chapters/ch-002.md',
+      '    outfit: [w01]\n    nudity: full',
+      '    outfit: []\n    nudity: full'
+    )
+    const declaredReport = await lintProject(declaredEmpty)
+    const ward004Declared = declaredReport.findings.filter((finding) => finding.rule === 'WARD-004' && finding.locator === 'ch2-s1')
+    assert.equal(ward004Declared.length, 1, `显式 outfit: [] 清空 worn 应命中 WARD-004（实际 ${ward004Declared.length}）`)
+    expectNoRule(declaredReport, 'WARD-005')
+    // 未声明 outfit：worn 沿用上一场景，不构成「变化」→ 同场景 WARD-004 不命中（但 WARD-005 命中）
+    const undeclared = await patchedCopy(project, 'chapters/ch-002.md', '    outfit: [w01]\n', '')
+    const undeclaredReport = await lintProject(undeclared)
+    assert.equal(
+      undeclaredReport.findings.filter((finding) => finding.rule === 'WARD-004' && finding.locator === 'ch2-s1').length,
+      0,
+      '未声明 outfit 不得被当作「变化」报 WARD-004'
+    )
+    expectRule(undeclaredReport, 'WARD-005')
+  })
+})
+
+test('R7 context 增量键：wardrobeSummary / timelineSummary（旧键不变）', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const res = await cli(['context', project, '--chapter', '2', '--json'])
+    assert.equal(res.code, 0)
+    const pack = JSON.parse(res.out)
+    for (const oldKey of ['ok', 'chapter', 'outlineCard', 'previousSummary', 'castCards', 'openHooks', 'facts', 'places', 'styleGuide']) {
+      assert.ok(oldKey in pack, `context 旧键不得丢失：${oldKey}`)
+    }
+    assert.deepEqual(Object.keys(pack.wardrobeSummary).sort(), ['canWear', 'lost', 'wornLatest'])
+    assert.deepEqual(pack.wardrobeSummary.canWear.sort(), ['w01', 'w02', 'w05'])
+    assert.deepEqual(pack.wardrobeSummary.lost, ['w03'])
+    assert.deepEqual(pack.wardrobeSummary.wornLatest, ['w01'])
+    assert.deepEqual(Object.keys(pack.timelineSummary).sort(), ['gapNeeded', 'lastClock', 'lastDay', 'storyClock'])
+    assert.equal(pack.timelineSummary.lastDay, 3)
+    assert.equal(pack.timelineSummary.lastClock, '07:50', '末章 07:30 + 20min = 07:50（R15 endClock）')
+    assert.equal(typeof pack.timelineSummary.gapNeeded, 'boolean')
+    assert.ok(pack.timelineSummary.storyClock && typeof pack.timelineSummary.storyClock === 'object')
+  })
+  await withFixture('clean-mini', async (project) => {
+    const res = await cli(['context', project, '--chapter', '1', '--json'])
+    assert.equal(res.code, 0)
+    const pack = JSON.parse(res.out)
+    assert.deepEqual(pack.wardrobeSummary, { canWear: [], lost: [], wornLatest: [] })
+    assert.equal(pack.timelineSummary.lastDay, 1)
+    assert.equal(pack.timelineSummary.lastClock, '09:20')
+    assert.equal(pack.timelineSummary.gapNeeded, false)
+  })
+})
+
+test('R8 audit 命名：reports/audit-batch-NNN.md 也计入 nextAuditDue', async () => {
+  await withFixture('clean-mini', async (project) => {
+    await mkdir(path.join(project, 'reports'), { recursive: true })
+    await writeUtf8(path.join(project, 'reports', 'audit-batch-007.md'), '# 批次审计\n')
+    const status = JSON.parse((await cli(['status', project, '--json'])).out)
+    assert.deepEqual(status.nextAuditDue, { lastAuditChapter: 7, dueAtChapter: 12 })
+  })
+})
+
+test('R9 SEX-004 硬不可豁免：精确命中 exemption 仍 BLOCKER 且 dismissed=0（含机制非空洞对照）', async () => {
+  await withFixture('explicit-l4', async (project) => {
+    const target = await patchedCopy(project, 'chapters/ch-001.md', '---\nchapter: 1', '---\nchapter: 1')
+    await mkdir(path.join(target, 'reports'), { recursive: true })
+    // 精确命中 SEX-004（rule + locator=minor-char，与 finding.locator 完全一致）；
+    // 同时用 SEX-001 做对照，证明 exemption 机制确实生效（否则本测试是空转）。
+    await writeUtf8(
+      path.join(target, 'reports', 'exemptions.json'),
+      `${JSON.stringify(
+        [
+          { rule: 'SEX-004', locator: 'minor-char', reason: '评审测试：未成年红线不可豁免' },
+          { rule: 'SEX-001', reason: '评审测试：对照项（应被豁免以证明匹配生效）' },
+        ],
+        null,
+        2
+      )}\n`
+    )
+    const report = await lintProject(target)
+    const sex004 = expectRule(report, 'SEX-004')
+    assert.equal(sex004.severity, 'BLOCKER')
+    assert.equal(report.dismissed.length, 1, '对照项 SEX-001 必须被豁免（证明 exemption 匹配生效）')
+    assert.equal(report.dismissed[0].rule, 'SEX-001')
+    assert.equal(report.counts.dismissed, 1)
+    assert.ok(
+      !report.findings.some((finding) => finding.rule === 'SEX-004' && report.dismissed.some((item) => item.rule === 'SEX-004')),
+      'SEX-004 不得出现在 dismissed'
+    )
+    // 非空洞自测：若「不可豁免」守卫被删，SEX-004 会进 dismissed 且 dismissed 数为 2 → 上述断言必红
+    assert.notEqual(report.dismissed.length, 2, 'SEX-004 与对照项不得同时被豁免（守卫失效即红）')
+  })
+})
+
+test('r4 A1 当前状态取 replay 终态：lose 后 canWear/active 不含、lost=1（stats/status/context 三处一致）', async () => {
+  await withFixture('wardrobe-lose-wear', async (project) => {
+    // 初始 owned，ch1 里 lose → 终态 lost；ch2 再穿不改变终态
+    const report = await lintProject(project)
+    const wardFindings = report.findings.filter((finding) => finding.rule.startsWith('WARD-'))
+    assert.deepEqual(report.stats.wardrobe, { items: 1, lost: 1, active: 0, conflicts: wardFindings.length })
+    const status = JSON.parse((await cli(['status', project, '--json'])).out)
+    assert.deepEqual(status.wardrobe, { active: 0, items: 1, lost: 1 })
+    const pack = JSON.parse((await cli(['context', project, '--chapter', '2', '--json'])).out)
+    assert.deepEqual(pack.wardrobeSummary.lost, ['w1'], 'lose 后 lost 必须含该衣物')
+    assert.deepEqual(pack.wardrobeSummary.canWear, [], 'lose 后 canWear 不得再含该衣物')
+    assert.deepEqual(pack.wardrobeSummary.wornLatest, [], '最后场景（ch3）wear+remove 后 worn 应为空')
+    // 非空洞对照：同项目去掉 lose op → 终态仍 owned，canWear 含 w1
+    const ownedOnly = await patchedCopy(project, 'chapters/ch-001.md', '      - {item: w1, op: lose}\n', '')
+    const ownedPack = JSON.parse((await cli(['context', ownedOnly, '--chapter', '2', '--json'])).out)
+    assert.deepEqual(ownedPack.wardrobeSummary.canWear, ['w1'], '无 lose op 时 canWear 仍含 w1（证明差异来自 replay 终态）')
+    assert.deepEqual(ownedPack.wardrobeSummary.lost, [])
+  })
+})
+
+test('r4 unbought 状态机：unbought 被穿 → WARD-002；账本改 owned 后不命中（引擎不回写）', async () => {
+  await withFixture('wardrobe-lose-wear', async (project) => {
+    // 去掉 ch1 的 lose op（否则终态被 lose 覆盖成 lost），初始状态改 unbought → ch2 穿 unbought 必报
+    const withoutLose = await patchedCopy(project, 'chapters/ch-001.md', '      - {item: w1, op: lose}\n', '')
+    const unbought = await patchedCopy(withoutLose, 'bible/wardrobe.jsonl', '"status":"owned"', '"status":"unbought"')
+    const report = await lintProject(unbought)
+    const ward002 = expectRule(report, 'WARD-002')
+    assert.match(ward002.message, /status=unbought/, `unbought 被穿必须报 WARD-002 且给出状态（实际：${ward002.message}）`)
+    // 同项目把账本 status 改回 owned（无 lose op）→ 不再命中（引擎不回写账本，作者须手工改）
+    expectNoRule(await lintProject(withoutLose), 'WARD-002')
+  })
+})
+
+test('r4 borrow/return 状态机：borrow→lent 不可穿（WARD-002）；return→owned 可穿不报', async () => {
+  await withFixture('wardrobe-lose-wear', async (project) => {
+    // ch1 改为 borrow → 终态 lent；ch2 wear → WARD-002(status=lent)
+    const borrowed = await patchedCopy(project, 'chapters/ch-001.md', '      - {item: w1, op: wear}\n      - {item: w1, op: lose}', '      - {item: w1, op: borrow}')
+    const borrowReport = await lintProject(borrowed)
+    const borrowHit = borrowReport.findings.filter((finding) => finding.rule === 'WARD-002')
+    expectRule(borrowReport, 'WARD-002')
+    assert.ok(borrowHit.some((finding) => finding.message.includes('status=lent')), `borrow 后应为 lent（实际：${borrowHit.map((f) => f.message).join(' | ')}）`)
+    // ch2 先 return（→owned）再 wear → 不命中
+    const returned = await patchedCopy(
+      borrowed,
+      'chapters/ch-002.md',
+      '      - {item: w1, op: wear}\n',
+      '      - {item: w1, op: return}\n      - {item: w1, op: wear}\n'
+    )
+    expectNoRule(await lintProject(returned), 'WARD-002')
+  })
+})
+
+test('r4 LOW4 context lastDay/lastClock = 全书最后场景（与 storyClock 最大 day 可不同）', async () => {
+  await withFixture('timeline-gap', async (project) => {
+    // 末章改为倒叙 day 2（clock 08:00 + 30min = 08:30）
+    const flashback = await patchedCopy(project, 'chapters/ch-003.md', 'day: 4\nscenes:', 'day: 2\nscenes:')
+    const flashback2 = await patchedCopy(flashback, 'chapters/ch-003.md', '    day: 4\n    clock: "08:00"', '    day: 2\n    clock: "08:00"')
+    const pack = JSON.parse((await cli(['context', flashback2, '--chapter', '3', '--json'])).out)
+    assert.equal(pack.timelineSummary.lastDay, 2, 'lastDay = 全书最后场景 day（倒叙末章=2）')
+    assert.equal(pack.timelineSummary.lastClock, '08:30', 'lastClock = 末场景 endClock（08:00+30min）')
+    assert.equal(pack.timelineSummary.storyClock.day, 3, 'storyClock.day 仍取全书最大 day=3')
+    assert.equal(pack.timelineSummary.storyClock.clock, '08:30', 'storyClock 与 status.storyClock 同源（末章 endClock）')
+  })
+})
+
+test('r4 LOW7 export 覆盖前打印目标路径：写盘失败时 stdout 仍先有「导出：」目标行', async () => {
+  await withFixture('clean', async (project, dir) => {
+    const visibleAsFile = path.join(dir, 'visible-blocker')
+    await writeUtf8(visibleAsFile, 'not a directory\n')
+    const res = await cli(['export', project, '--chapter', '1', '--visible', visibleAsFile])
+    assert.equal(res.code, 2, '目标不可写 → 用法/IO 错误 2')
+    assert.ok(res.out.includes('导出：'), `必须在写盘前打印目标路径（实际 stdout：${res.out}）`)
+    assert.ok(res.out.includes('雨停之前_第001章_'), '目标路径应含导出文件名')
+  })
+})
+
+test('R10 WARD-006：source 全条目必填；ref 仅 outer/sleepwear 必填', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    // shoes 缺 ref 但有 source → 不报
+    const shoesNoRef = await patchedCopy(
+      project,
+      'bible/wardrobe.jsonl',
+      '{"id":"w05","name":"丝质长袜","kind":"shoes","source":"","status":"owned","aliases":[],"acquiredChapter":3,"notes":""}\n',
+      '{"id":"w05","name":"丝质长袜","kind":"shoes","source":"ch3 买","status":"owned","aliases":[],"acquiredChapter":3,"notes":""}\n'
+    )
+    expectNoRule(await lintProject(shoesNoRef), 'WARD-006')
+    // outer 缺 ref（有 source）→ 报
+    const outerNoRef = await patchedCopy(project, 'bible/wardrobe.jsonl', '"ref":"w03.png","source":"ch2 购买"', '"source":"ch2 购买"')
+    expectRule(await lintProject(outerNoRef), 'WARD-006')
+  })
+})
+
+test('R11 非法 outfit_ops.op → WARD-001 BLOCKER（不得静默忽略）', async () => {
+  await withFixture('wardrobe-lose-wear', async (project) => {
+    const badOp = await patchedCopy(
+      project,
+      'chapters/ch-002.md',
+      '      - {item: w1, op: wear}\n',
+      '      - {item: w1, op: wear}\n      - {item: w1, op: dance}\n'
+    )
+    const report = await lintProject(badOp)
+    const ward001 = expectRule(report, 'WARD-001')
+    assert.equal(ward001.severity, 'BLOCKER')
+    assert.match(ward001.message, /非法 op「dance」/, `message 必须注明非法值（实际：${ward001.message}）`)
+  })
+})
+
+test('R12 timeline events 从 outline 场景卡 goal 派生（无卡=[]）', async () => {
+  await withFixture('timeline-gap', async (project) => {
+    const data = JSON.parse((await cli(['timeline', project, '--json'])).out)
+    assert.deepEqual(data.chapters[0].events, ['到码头'])
+    assert.deepEqual(data.chapters[1].events, ['再访'])
+    assert.ok(Array.isArray(data.chapters[2].events))
+  })
+})
+
+test('R13 wardrobe --json conflicts：item=衣物 id、chapter=章号；Markdown 按 kind 分组', async () => {
+  await withFixture('broken-wardrobe', async (project) => {
+    const data = JSON.parse((await cli(['wardrobe', project, '--json'])).out)
+    for (const conflict of data.conflicts) {
+      assert.deepEqual(Object.keys(conflict).sort(), ['chapter', 'item', 'message', 'ruleId'])
+      assert.equal(typeof conflict.item, 'string')
+      assert.ok(conflict.chapter === null || Number.isInteger(conflict.chapter), `chapter 必须是章号或 null（实际 ${JSON.stringify(conflict.chapter)}）`)
+    }
+    const ward001 = data.conflicts.find((conflict) => conflict.ruleId === 'WARD-001')
+    assert.equal(ward001.item, 'w-missing', 'WARD-001 的 item 必须是衣物 id')
+    assert.equal(ward001.chapter, 1, 'WARD-001 的 chapter 必须是章号 1')
+    const ward006 = data.conflicts.find((conflict) => conflict.ruleId === 'WARD-006')
+    assert.equal(ward006.item, 'w05')
+    assert.equal(ward006.chapter, null, '账本级发现 chapter 为 null')
+    const md = (await cli(['wardrobe', project])).out
+    assert.ok(md.includes('### 外穿'), 'Markdown 台账必须按 kind 分组（外穿/睡衣…）')
+  })
+})
+
+test('R14 VOICE-012 行号指向后一次出现（多段落探针；同段内多次无法用行号区分）', async () => {
+  await withFixture('repetition-book', async (project) => {
+    const report = await lintProject(project)
+    expectRule(report, 'VOICE-012')
+  })
+  // 多段落探针：同一句在两个不同段落出现 → 行号必须指向后一段
+  const text = '---\nchapter: 1\ntitle: 行号\npov: lin-jin\nday: 1\n---\n第一段很短。\n\n「楼道里有人在拖箱子。」\n\n中间一段。\n\n「楼道里有人在拖箱子。」\n'
+  const result = lintChapterText(text)
+  const finding = expectRule(result.findings, 'VOICE-012')
+  const hitLines = text
+    .split('\n')
+    .map((line, index) => (line.includes('楼道里有人在拖箱子。') ? index + 1 : 0))
+    .filter(Boolean)
+  assert.equal(hitLines.length, 2, '探针必须包含两处出现')
+  assert.equal(finding.line, hitLines[1], `VOICE-012 行号必须指向后一次出现（期望 ${hitLines[1]}，实际 ${finding.line}）`)
+})
+
+test('R15 timeline endClock 计入 minutes / status.storyClock.day 取全书最大 day / 星期未配置提示', async () => {
+  await withFixture('timeline-gap', async (project) => {
+    const data = JSON.parse((await cli(['timeline', project, '--json'])).out)
+    assert.equal(data.chapters[0].endClock, '10:00', '09:00 + 60min = 10:00')
+    assert.equal(data.chapters[2].endClock, '08:30', '08:00 + 30min = 08:30')
+    // 末章改成倒叙（day 4→2）→ status.storyClock.day 仍取全书最大 day=3
+    const flashback = await patchedCopy(project, 'chapters/ch-003.md', 'day: 4\nscenes:', 'day: 2\nscenes:')
+    const flashback2 = await patchedCopy(flashback, 'chapters/ch-003.md', '    day: 4\n    clock: "08:00"', '    day: 2\n    clock: "08:00"')
+    const status = JSON.parse((await cli(['status', flashback2, '--json'])).out)
+    assert.equal(status.storyClock.day, 3, 'storyClock.day 必须取全书最大 day（末章倒叙不影响）')
+    assert.equal(status.storyClock.weekday, 4, 'startWeekday=2 + day3 ⇒ 周四(4)')
+  })
+  await withFixture('clean-mini', async (project) => {
+    const md = (await cli(['timeline', project])).out
+    assert.ok(md.includes('星期未配置'), 'startWeekday 未配置时 timeline 必须提示「星期未配置」')
+  })
+})
+
+test('R16 prose 报告重复句小节措辞：说明只做同章重复（不做跨章统计）', async () => {
+  await withFixture('repetition-book', async (project) => {
+    const res = await cli(['prose', path.join(project, 'chapters', 'ch-001.md')])
+    // VOICE-012 是 MAJOR → prose 退出码 1（门禁失败），但报告措辞必须准确
+    assert.equal(res.code, 1)
+    assert.ok(res.out.includes('只做同章重复'), `prose 报告措辞必须准确（实际片段：${res.out.slice(0, 160)}）`)
   })
 })
 

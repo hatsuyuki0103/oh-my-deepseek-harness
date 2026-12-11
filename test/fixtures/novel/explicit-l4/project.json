@@ -1,0 +1,30 @@
+{
+  "schema": "novel-forge/v1",
+  "title": "尺度四档",
+  "slug": "explicit-l4",
+  "lang": "zh-CN",
+  "genre": ["情色"],
+  "audience": "成人向读者",
+  "viewpoint": { "character": "su-xue", "mode": "third-limited", "tense": "past" },
+  "chapterWords": 1000,
+  "chapterWordsTolerance": 0.9,
+  "staleHookChapters": 5,
+  "storyYear": 2026,
+  "daylight": { "sunrise": "06:30", "sunset": "18:00" },
+  "hardRules": [],
+  "envRules": [],
+  "explicitProfile": { "level": 4 },
+  "timeline": { "startWeekday": null, "maxSilentDayGap": 2 },
+  "auditEveryChapters": 5,
+  "style": {
+    "forbiddenWords": [],
+    "thresholds": {
+      "maxWeightedClichesPer1000": 1.5,
+      "minVoiceScore": 60,
+      "minSentenceLengthCV": 0.35,
+      "maxDialogueTagRatio": 0.7,
+      "maxEmotionPer1000": 1.2,
+      "maxTemplateHits": 3
+    }
+  }
+}

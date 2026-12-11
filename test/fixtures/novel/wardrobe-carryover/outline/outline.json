@@ -1,0 +1,12 @@
+{
+  "chapters": [
+    { "chapter": 1, "title": "旧裙", "scenes": [
+      { "id": "ch1-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "换衣", "conflict": "旧裙已丢", "outcome": "穿上", "hooks_plant": [], "hooks_pay": [] },
+      { "id": "ch1-s2", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "出门", "conflict": "雨", "outcome": "撑伞", "hooks_plant": [], "hooks_pay": [] }
+    ] },
+    { "chapter": 2, "title": "第二天", "scenes": [{ "id": "ch2-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "等人", "conflict": "无声", "outcome": "留下", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 3, "title": "第三天", "scenes": [{ "id": "ch3-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "收拾", "conflict": "旧物", "outcome": "封箱", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 4, "title": "第四天", "scenes": [{ "id": "ch4-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "出门", "conflict": "风", "outcome": "回屋", "hooks_plant": [], "hooks_pay": [] }] },
+    { "chapter": 5, "title": "第五天", "scenes": [{ "id": "ch5-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "等天亮", "conflict": "困", "outcome": "天亮", "hooks_plant": [], "hooks_pay": [] }] }
+  ]
+}

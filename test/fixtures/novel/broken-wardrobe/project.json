@@ -1,0 +1,30 @@
+{
+  "schema": "novel-forge/v1",
+  "title": "衣橱故障",
+  "slug": "wardrobe-broken",
+  "lang": "zh-CN",
+  "genre": ["都市"],
+  "audience": "网文读者",
+  "viewpoint": { "character": "lin-jin", "mode": "third-limited", "tense": "past" },
+  "chapterWords": 300,
+  "chapterWordsTolerance": 0.8,
+  "staleHookChapters": 5,
+  "storyYear": 2026,
+  "daylight": { "sunrise": "06:30", "sunset": "18:00" },
+  "hardRules": [],
+  "envRules": [],
+  "wardrobe": { "proseCheck": true },
+  "timeline": { "startWeekday": 1, "maxSilentDayGap": 2 },
+  "auditEveryChapters": 5,
+  "style": {
+    "forbiddenWords": [],
+    "thresholds": {
+      "maxWeightedClichesPer1000": 1.5,
+      "minVoiceScore": 60,
+      "minSentenceLengthCV": 0.35,
+      "maxDialogueTagRatio": 0.7,
+      "maxEmotionPer1000": 1.2,
+      "maxTemplateHits": 3
+    }
+  }
+}

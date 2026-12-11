@@ -2,6 +2,27 @@
 
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 格式，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.4.0] - 2026-12-11
+
+### Added
+
+- **`novel-forge-18x` 技能（第 27 个技能）**：成人向（18+）分支——复用 `novel-forge` 的 `.omx/novel/<slug>/` 状态账本与同一 `lib/novel-lint.mjs` 引擎，新增 L1–L4 尺度档（默认 L4）、`explicitProfile` 配置与尺度门禁 SEX-001..006；含情色场景编排参考与红线（全部参与者 ≥18 岁且为虚构人物），红线细化、年龄登记与强迫题材的叙事处理见 `references/boundaries.md`。
+- **`novel-forge` 技能升级（规则 62 → 77）**：新增衣橱连续性 / 时间线 / 重复句 / 尺度维章节与「工具调用纪律」「每 5 章审计闸」；`references/logic-rules.md` 与 `RULES` 双向等值扩展到 77 条，新增 `references/tool-discipline.md`。
+- **引擎 `lib/novel-lint.mjs` 1.1.0**：新增 15 条规则（WARD-001..006 / SEX-001..006 / TIME-008 / VOICE-012..013）与两个新维度 `wardrobe` / `explicit`；新增子命令 `wardrobe` / `timeline` / `export`；`init` 新增 `--explicit 0..4`（并创建空 `bible/wardrobe.jsonl`）；`stats` / `status` 扩展衣橱、重复句、时间线与尺度字段；`rules` 输出 62 → 77 条。
+
+### Changed
+
+- 版本 `2.3.0` → `2.4.0`；引擎 `VERSION` `1.0.0` → `1.1.0`（`SCHEMA_VERSION` 保持 `novel-forge/v1`）。
+- **技能数 26 → 27 的全契约点同步**：README.md 创作类表行 + 「共 27 技能」+「23 个技能/角色文件」；README.zh.md 改 27；`docs/awesome-dsh-plugin-entry.yml` `and 17 more` → `and 18 more`、zh「等 27 个技能」；`skills/team/SKILL.md` 与 `skills/team/references/skill-dispatch.md` 调度矩阵 26 → 27 行（两处行体逐字一致）。
+- `package.json`：版本 `2.3.0` → `2.4.0`；keywords 增 `novel-forge-18x` / `adult-fiction`。
+
+### Fixed
+
+- `prose` 规则面冻结为 14 条（DOC-005 / DOC-006 / VOICE-001..012）；VOICE-013 与 SEX-* 只在项目 `lint` 生效；`rules` 规则目录标题与引擎注释同步 77 条。
+- 成人向章节以独占一行的 `***` 分隔场景并与 frontmatter `scenes` 对齐（映射失败由 SEX-005 报告）；旧项目（无 `wardrobe.jsonl` / 无 `explicitProfile`）保持零新 findings。
+
+[2.4.0]: https://github.com/hatsuyuki0103/oh-my-deepseek-harness/releases/tag/v2.4.0
+
 ## [2.3.0] - 2026-11-24
 
 ### Added

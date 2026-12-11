@@ -1,0 +1,26 @@
+{
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "桥东旧屋",
+      "scenes": [
+        { "id": "ch1-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "换衣", "conflict": "衣物不明", "outcome": "出门", "hooks_plant": [], "hooks_pay": [] },
+        { "id": "ch1-s2", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "换装", "conflict": "旧裙已丢", "outcome": "发现", "hooks_plant": [], "hooks_pay": [] }
+      ]
+    },
+    {
+      "chapter": 2,
+      "title": "夜里",
+      "scenes": [
+        { "id": "ch2-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "休息", "conflict": "无处可去", "outcome": "留下", "hooks_plant": [], "hooks_pay": [] }
+      ]
+    },
+    {
+      "chapter": 3,
+      "title": "清晨",
+      "scenes": [
+        { "id": "ch3-s1", "place": "qiao-dong", "cast": ["lin-jin"], "goal": "出门", "conflict": "雨", "outcome": "撑伞", "hooks_plant": [], "hooks_pay": [] }
+      ]
+    }
+  ]
+}

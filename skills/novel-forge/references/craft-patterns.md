@@ -7,7 +7,7 @@
 
 | 技能仓库 | 定位 | 本技能借走的点 | 与本技能的差异 |
 |---|---|---|---|
-| [danjdewhurst/story-skills](https://github.com/danjdewhurst/story-skills) | markdown + YAML frontmatter 作为**可校验契约**；连续性引擎像编译器一样报错 | frontmatter 即契约、`mentions` 处理闪回、连续性错误分级、`exemptions`、按章节 `--at` 查知识状态、上下文预算打包 | 本技能把契约冻结成**确定性引擎 + 62 条规则 + 双向等值测试**；`mentions` 升级为死者提及审计（人物维 MINOR） |
+| [danjdewhurst/story-skills](https://github.com/danjdewhurst/story-skills) | markdown + YAML frontmatter 作为**可校验契约**；连续性引擎像编译器一样报错 | frontmatter 即契约、`mentions` 处理闪回、连续性错误分级、`exemptions`、按章节 `--at` 查知识状态、上下文预算打包 | 本技能把契约冻结成**确定性引擎 + 77 条规则 + 双向等值测试**；`mentions` 升级为死者提及审计（人物维 MINOR） |
 | [qiyan233/novelops-skill](https://github.com/qiyan233/novelops-skill) | 长篇「状态化流水线 OS」：truth files（story_bible / book_rules / current_state / chapter_summaries / pending_hooks / character_matrix / character_knowledge）、知识边界检查、审计维度与四级严重度、修订阶梯、伏笔生命周期 | 真源分层（世界层/断言层/章节 frontmatter）、knowledge-boundary 检查（台词维）、伏笔生命周期与超期提醒、四级严重度 | 本技能把「truth files」显式拆成 **事实源优先级三层**，断言层只提示不覆盖；严重度扩为五级（含 INFO）并绑定退出码 |
 | [leenbj/novel-creator-skill](https://github.com/leenbj/novel-creator-skill) | Iron Law + 每章五步闭环 + `gate_result.json` 门禁（不过禁止进下一章）、节奏 A/B/C 配额与反向刹车、P0/P1/P2 分级、正文元信息泄漏 P0、去 AI 味两遍式润色 | 章门禁「不过不进下一章」、每章闭环、正文零元信息（VOICE-001 阻塞）、节奏配额与反向刹车、改写留痕 | 本技能把门禁做成**可复跑命令 + 退出码 + 报告文件**（不是 LLM 自述）；AI 腔升级为可量化评分 + 人类负控 + 三步调参出口 |
 | [modoojunko/awesome-novel-agent](https://github.com/modoojunko/awesome-novel-agent) | writer 纯净上下文、字数 ±10% 验收、场景覆盖验收、AI 疲劳词禁用、重写轮次上限 | 写作上下文只喂必要文件、字数容差、场景覆盖检查、疲劳词禁用、重写有上限 | 本技能上下文包由 `context` 命令按大纲卡 + 上章 cast 生成（≤5 文件）；字数容差改为项目可配（默认 ±20%）；重写轮次写进工作流纪律 |
@@ -16,8 +16,8 @@
 
 | 外部功能 | 出处 | 本技能落点 | 取舍 |
 |---|---|---|---|
-| frontmatter 作为可校验契约 | story-skills | `story-state-schema.md` §8 + 结构维全部规则 | 吸收（改为 YAML-lite 子集，解析错误带行号且不抛异常） |
-| 连续性编译器式报错 | story-skills | 62 条规则 + `verdict` / 退出码 / `reports/last.*` | 吸收（确定性判定，不靠 LLM 复述） |
+| frontmatter 作为可校验契约 | story-skills | `story-state-schema.md` §9 + 结构维全部规则 | 吸收（改为 YAML-lite 子集，解析错误带行号且不抛异常） |
+| 连续性编译器式报错 | story-skills | 77 条规则 + `verdict` / 退出码 / `reports/last.*` | 吸收（确定性判定，不靠 LLM 复述） |
 | 死者复活检测 | story-skills | 人物维（死者出现在 `cast`/`actions` 且非闪回 → 阻塞） | 吸收 |
 | `mentions` 允许合法闪回 | story-skills | `mentions[]` 只表示被提及/回忆，不进入 `cast` | 改造（v1.2 加审计消费者：正文出现死者姓名未登记 → MINOR） |
 | 回收早于埋设 / 问题先解后提 | story-skills | 伏笔维（派生值判回收章与埋设章） | 吸收（真源改为 frontmatter 派生，账本只是断言） |
@@ -32,7 +32,7 @@
 | 修订阶梯 | novelops-skill | 改写协议（锁事实 → 读命中 → 先删后改 → 局部重写 → 重扫留证） | 吸收 |
 | 伏笔生命周期 | novelops-skill | 伏笔维 + §5 生命周期规程 | 吸收（超期由配置阈值触发，逼作者决策） |
 | Iron Law | novel-creator-skill | 技能铁律 6 条 | 改造（每条铁律绑定命令/退出码/报告） |
-| 每章五步闭环 | novel-creator-skill | 写章闭环（上下文包 → 草稿 → 六维闸 → 反 AI 腔 → 修复 → 落账 → 门禁 → 摘要） | 吸收 |
+| 每章五步闭环 | novel-creator-skill | 写章闭环（上下文包 → 草稿 → 八维闸〔六维+衣橱+尺度〕 → 反 AI 腔 → 修复 → 落账 → 门禁 → 摘要） | 吸收 |
 | `gate_result.json` 门禁 | novel-creator-skill | `reports/last.json` + 退出码 0/1/2 | 改造（默认写盘、无时间戳、可 `git diff`） |
 | 节奏 A/B/C 配额与反向刹车 | novel-creator-skill | §8 长篇节奏档位 | 吸收（做成计划期配额，非硬性规则，避免机械感） |
 | 正文元信息泄漏 P0 | novel-creator-skill | 声音维元信息命中即阻塞 | 吸收 |
@@ -216,29 +216,149 @@
 
 ## 9. 上下文预算与写作闭环
 
-**写前上下文 ≤5 文件**（`context` 命令产出）：大纲卡 + 上一章摘要 + castCards（大纲 cast ∪ 上章 cast，去重排序）+ 开放伏笔 + **全量索引**（facts/places **全量返回**，Agent 按本章 needs 自行裁剪；按需过滤登记 v1.1）+ 文风指南。**不喂**整本正文、不喂历史报告。
+**写前上下文 ≤5 文件 + 2 摘要**（`context` 命令产出）：大纲卡 + 上一章摘要 + castCards（大纲 cast ∪ 上章 cast，去重排序）+ 开放伏笔 + **全量索引**（facts/places **全量返回**，Agent 按本章 needs 自行裁剪；按需过滤登记 v1.1）+ 文风指南；**外加 `wardrobeSummary{canWear,lost,wornLatest}`**（本章可穿/丢失/上章末 worn）与 **`timelineSummary{lastDay,lastClock,storyClock,gapNeeded}`**（上章末时刻、叙事时钟、是否需要 `gap`）。**不喂**整本正文、不喂历史报告。
 
 **每 10 章压缩一次摘要**：`summaries.md` 保持每章 1–3 句；卷末再压成 1 段卷摘要，防止上下文膨胀。
 
-**写章闭环（每章一遍）**：
+**写章闭环（每章一遍，10 步）**：
 
-1. `context` 取料（只读，不改状态）；
-2. 草稿正文 + 同步填 frontmatter 标注（Agent 填，不是用户填表）；
-3. 六维逻辑闸：`lint`（退出码 0/1）；
-4. 反 AI 腔：`prose` 或 `lint` 的 `aiVoice` 评分 → 定点改写 → 重扫；
-5. 修复：按 `fixRoute` 改对应层（prose/bible/outline/config）；
-6. 落账：frontmatter 与账本/大纲一致；
-7. 门禁：`lint` 全绿（BLOCKER=MAJOR=0，strict 时 MINOR=0）才进下一章；
-8. 摘要：写进 `summaries.md`；
-9. 每 5 章：反向抽取复核（独立上下文反抽场景元信息对比 frontmatter）。
+1. `context` 取料（只读，不改状态；含 wardrobe/timeline 摘要）；
+2. 章节计划：档位 + 目标 + 伏笔 + **衣橱/时间线状态核对**（首场景 day/clock、是否需 `gap`、当天换装预排 `outfit_ops`）；
+3. 草稿正文 + 同步填 frontmatter 标注（Agent 填，不是用户填表；含 `outfit_ops`/`outfit`/`nudity`，成人向加 `intimate`/`climax`）；
+4. 八维逻辑闸：`lint`（六维 + 衣橱 + 尺度〔仅 18x〕，退出码 0/1）；
+5. 反 AI 腔：`stats.aiVoice` 评分 + `stats.repetition` → 定点改写 → 重扫；
+6. 修复：按 `fixRoute` 改对应层（prose/bible/outline/config）；
+7. 落账：frontmatter 与账本/大纲一致，衣物状态变化回写 `bible/wardrobe.jsonl`；
+8. 门禁：`lint` 全绿（BLOCKER=MAJOR=0，strict 时 MINOR=0，`VOICE-012` 清零）才进下一章；
+9. 重复句与说话人自检：遮住叙述读引号句，确认归属可判定；
+10. 摘要 + 可见导出：写进 `summaries.md`；`export --chapter N --visible <dir>` 给用户可打开的正文；每 5 章再做一次审计批（全量 `lint` + 反向抽取复核）。
 
-## 10. 与其它三份手册的接口
+## 10. 衣橱台账维护法
+
+长篇里衣物是最容易被模型「记混」的状态域：谁买的、在哪、湿没湿、丢没丢、真空还是穿内裤、有没有自创外套。台账化的目的不是让用户填表，而是让「她身上穿什么」变成可 replay 的事实。
+
+**三件套（缺一层就会漂移）**
+
+| 层 | 文件/字段 | 作用 |
+|---|---|---|
+| 白名单 + 初始状态 | `bible/wardrobe.jsonl` | 这件衣物存不存在、什么 `kind`、初始 `status`、参考图 `ref`、来源 `source` |
+| 过程真源 | 场景 `outfit_ops` | 本章这一刻穿了/脱了/丢了/洗了/借出/归还，按书写顺序 replay |
+| 快照（可选） | 场景 `outfit` | 场景末 worn 集合；与 ops replay 不一致 → `WARD-004` |
+
+**日常维护四步**
+
+1. **写前**：读 `context` 的 wardrobe 摘要 / 跑 `wardrobe --chapter N --json`，确认「本章可穿」的集合（`status: owned`）。
+2. **写时**：正文每出现一次穿脱，就在场景 `outfit_ops` 记一条（`wear`/`remove`/`lose`/`clean`/`borrow`/`return`），并写一句 `reason`（洗澡/出门/被抢）——`reason` 不进规则，但审计时能救命。
+3. **写后**：本章发生状态变化的衣物回写 `bible/wardrobe.jsonl`（丢了改 `lost`、借出改 `lent`、归还改 `owned`）。
+4. **每 5 章**：`wardrobe --json` 对一遍 `conflicts`，逐条修；同一天多场景的 worn 变化重点看。
+
+**关键纪律（对应四条铁律）**
+
+- 新衣先登记再写（`WARD-003` 抓自创；`proseCheck: true` 才有这条）；
+- `lost` 不可逆——复活必须人工改账本并在 `notes` 说明，不能靠改 status 蒙混；
+- 湿衣/脏衣/破损要写 `clean` 或交代处理方式，不能直接挂回衣柜；
+- 「真空」（穿外衣不穿内裤）记 `nudity: partial`，别记 `full`，否则 `WARD-005` 会把合法真空报成冲突；
+- `aliases` 要覆盖正文常用简称，否则 `WARD-003` 反向匹配漏检。
+
+**误报处理**：`WARD-003` 默认关机（`wardrobe.proseCheck: false`）；词表已排除男性/职业装（西装/领带/袖扣）与成语借代（衣锦/裙带/穿小鞋）。真误报先补 `aliases` 或把词收进 `notes` 说明，再考虑 `reports/exemptions.json`（reason 必填），**不要**删台账条目。
+
+## 11. 时间线台账维护法
+
+用户问「现在周几」「同一天怎么换装了」「26 章结尾七点多怎么又醒了」时，答案必须来自账本，不能来自记忆。
+
+**三件套**
+
+| 层 | 文件/字段 | 作用 |
+|---|---|---|
+| 场景真源 | `day` / `clock` / `minutes` | 叙事日与钟点；派生叙事时钟与 `TIME-008` 的输入 |
+| 项目配置 | `project.timeline.startWeekday` / `maxSilentDayGap` | 星期基准；跨章 day 前跳的容忍度（默认 2） |
+| 断档声明 | 场景 `gap`（非空字符串）/ `flashback: true` | 跨档/回忆的合法出口，二者之一即豁免 `TIME-008` |
+
+**日常维护**
+
+1. 写前：`timeline --json` 看 `storyClock`（day/weekday/chapter/clock）与上一章末场景的 day/clock。
+2. 章节计划：首场景 day/clock 接得上上章末；跳日 ≥2 就写 `gap: "N天后"` 并在正文给过渡句。
+3. 同日多场景：`clock` 必须递增（`TIME-001`/`TIME-007`）；同日换装要 `outfit_ops`（`WARD-004`）。
+4. 每 5 章：`timeline` 全量看一遍，标记「跨章跳日未声明」「伏笔到期」两类。
+
+**纪律**
+
+- 周几不要凭记忆：`weekday` 依赖 `startWeekday`，没配就让用户补一次配置，**不猜**。
+- 倒叙用 `flashback: true`，不要靠改 `day` 假装顺叙。
+- 不要为了消 `TIME-008` 去调大 `maxSilentDayGap`——那是把断档藏起来，不是修好。
+- 时间线改动往往牵动衣橱（同一天换装）与伏笔（到期提醒），三处一起看。
+
+## 12. 说话人可辨识性（引号句归属）
+
+用户最常见的困惑是「这句到底谁说的」「她答？应该是她说吧」。机器规则只覆盖注册/称谓/在场（`DLG-002`/`DLG-003`/`SPACE-005`），归属本身要靠语义审校。
+
+**三条硬规则**
+
+1. **每句对白至少一个归属线索**：动作节拍（他把烟盒推过去）、称谓（「林队。」）、语气词/口癖、或视角内的明确指代。四者一个都没有，就是缺陷。
+2. **连续无边界的纯对白 ≤3 轮**：超过 3 轮要么插动作节拍，要么用称谓/语气把两人区分开。
+3. **归属词与真实说话人对齐**：「她答」必须对应上一句是问她的；「他说」不能接到自己刚才的动作上。
+
+**自检法**：遮住叙述，只读引号里的句子，能否复述「谁在说、说给谁听、对方上一句是什么」。不能 → 补动作节拍或称谓，不要靠加「他说/她说」堆标签（会触发 `VOICE-006`）。
+
+**分工**：`DLG-002`（说话人未注册）、`DLG-003`（称谓越界）、`SPACE-005`（说话人不在场）是机器层；「归谁」是语义层第 8 条。两者都过才算清楚。
+
+**排版习惯**：一个人一段；换人换行；动作节拍放在说话人同段；同一场景里两个同性角色对话时，尽量用「名字 + 动作」而不是「他/她」区分。
+
+## 13. 每 5 章审计批（audit-ch）
+
+章门禁回答「本章能不能进下一章」；审计批回答「过去 5 章整体还站不站得住」。两者不能互相替代。
+
+**触发**：`status --json` 的 `nextAuditDue.dueAtChapter` 到期（`lastAuditChapter + auditEveryChapters`，默认 5）。到期未审计 = 流程违规，不得继续写下一章。
+
+**批内四件事（缺一不算审计）**
+
+1. **全量 `lint`**（不带 `--chapter`）：跨章时间/衣橱/伏笔/重复句 + 账本级发现。
+2. **`wardrobe` + `timeline` 对照**：逐章 worn 时间线、冲突清单、storyClock、未回收伏笔到期。
+3. **反向抽取复核**：独立上下文（`spawn_teammate`/`subagent`；无则本会话另起一轮并标注「非独立」）只读正文反抽场景元信息，与 frontmatter 对比。
+4. **重复句统计**：`stats.repetition.topRepeated` + `VOICE-013`；真重复句逐条确认（附原句/章号）。
+
+**产出**：`reports/audit-ch-NNN.md`，至少含：命令与退出码、各级别计数、逐条裁定（改文/改标注/豁免+理由）、遗留项、下一批计划。
+
+**纪律**：审计批期间默认只读账本不改正文；确认是 bug 才改，改完重跑全量 `lint`。审计结论要求改设定 → 按铁律 6 三处同步。
+
+## 14. 可见导出与交付习惯
+
+正文落在 `.omx/novel/<slug>/chapters/` 是给机器看的；用户要的是能直接打开的文件。
+
+**三种导出**
+
+| 命令 | 产物 | 用途 |
+|---|---|---|
+| `export <项目>` | `exports/manuscript.md` | 合并稿（目录 + 字数） |
+| `export <项目> --all` | `exports/ch-NNN.md` | 逐章文件 |
+| `export --chapter N --visible <dir>` | `<dir>/<title>_第NNN章_<章标题>.md` | **交付给用户看的正文**（写章闭环第 10 步必做） |
+
+**交付习惯**
+
+- 每次交付都贴**可见导出路径**（用户能直接打开的那个），不要只说「已写入 exports/」；
+- 文件名自动净化（非法字符、Windows 保留名），不用手写文件名；
+- 覆盖前命令会打印目标路径；UTF-8 无 BOM；
+- 拒绝写入项目 `chapters/`、`bible/`、`outline/`（事实源保护）；不提供 `--out`；
+- **导出成功 ≠ 过闸**：`export` 不因 lint 脏而失败，只警告；交付里必须另附 `lint` 退出码与计数。
+
+## 15. 工具调用纪律要点
+
+完整协议见 [`tool-discipline.md`](tool-discipline.md)，这里只列写章时最常踩的五条：
+
+1. `pwsh` 每次必带 `description` + `command`（缺一个就是一次 tool error）；命令里不要内联中文正文，用 `write` 落文件/脚本再执行。
+2. 批量改动写 node 脚本，不手打长 PowerShell 管道；脚本先 dry-run 再落盘。
+3. `edit` 之前先 `read` 目标行，复制 **≥8 字唯一锚点**；同一锚点命中 2 次就扩上下文；失败 2 次改用「读行范围 + 整段替换」。
+4. `read_image` 前先校验文件签名（PNG `89504E47` / JPEG `FFD8FF` / WebP `RIFF....WEBP`）；扩展名不符先转码或换文件，不静默跳过。
+5. 本机 PowerShell 5.1 **没有** `-Encoding utf8NoBOM`：写文件用 `[System.IO.File]::WriteAllText($path, $text, [System.Text.UTF8Encoding]::new($false))`；核验中文文件用 `read`/grep 工具，不要用 `Get-Content`（会按 ANSI 解码成乱码并错行）。
+
+## 16. 与其它三份手册的接口
 
 | 要查什么 | 去哪份 |
 |---|---|
-| 某条规则怎么判、怎么修 | `logic-rules.md`（62 条全表） |
+| 某条规则怎么判、怎么修 | `logic-rules.md`（77 条全表） |
 | 字段怎么填、YAML 怎么写、阈值怎么配 | `story-state-schema.md` |
 | 反 AI 腔词表、评分、改写协议、负控 | `anti-ai-voice.md` |
 | 结构/场景/伏笔/对话/节奏怎么写 | 本文件 |
+| 工具调用老失败怎么排查（pwsh/edit/read_image/编码） | `tool-discipline.md` |
 
 > 最后提醒：模板和技法都是**诊断工具**，不是评分标准。门禁卡的只有两件事——**状态矛盾**与**读者能看出的 AI 腔**；不许借模板之名把每一步写成公式。
