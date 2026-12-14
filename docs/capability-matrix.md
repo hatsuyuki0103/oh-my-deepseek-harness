@@ -64,3 +64,21 @@
 - 团队面探测：`team_task_create` + `subagent` + `send_message` + `wait_agent` 同时存在；只有 `subagent` 无任务板 = 子代理降级；两者皆无 = `workflow`/串行。
 - 旧 profile 若仍停用 `tool-subagent-control` / `tool-subagent` / `tool-subagent-fork`，rc.5 下会既没有 `spawn_teammate` 也没有 `subagent`，必须恢复这三行（并删除已废弃的 `tool-subagent-list-agents` 独立行）。
 - 升级后必须跑 `dsh --profile web --dump-config`；若旧 patch 引用已移除的 bundle entry（例如 market 已禁用的 skin），要先删除该 stale patch，否则 profile 无法重启。
+
+## 8. DSH 0.3.0 新能力矩阵（可选增强，2026-12 实测于 0.3.0-rc.2）
+
+> 0.3.0 把「变更请求与工作树」做成官方可选插件（`@deepseek-ai/dsh-experimental-forge-bundle`，本机已启用）；另有一批默认关闭的官方插件与连接器。以下能力**不进入**四级降级阶梯，属于可选增强：未启用时按原流程，不阻塞、不降低门禁；不得用「评审页点批准」或 auto-review 权限审查冒充代码评审证据。
+
+| 能力 | 启用 / 探测 | 已启用时 | 未启用时降级 | 判别陷阱 |
+|---|---|---|---|---|
+| 变更请求与工作树（Forge 套件） | 插件页「变更请求与工作树」；`cordis_inspect` Tool.listTools 查 `enter_worktree` / `exit_worktree` | 左侧「代码评审页」（PR/MR 评审）、会话面板「变更请求」「本地变更」「变更」页签、`gh pr create/view/edit/checkout` 绑定 PR、`enter_worktree` / `exit_worktree` | 没有这些 UI/工具；走 `git diff` + 双通道 AI 评审 + 本地 diff 展示 | **评审页是给人用的 PR 评审工作台**；官方 README 明确「模型目前还没有读取已绑定变更请求的工具」；`.omx` 未跟踪状态不会进 worktree |
+| 评审页 PR 回路 | 需宿主 `gh` / `glab` 已登录（`gh auth status --hostname github.com`）；未登录时评审页会提示 `gh auth login --hostname github.com` | 用户在评审页审阅、评论、提交 review、「添加到输入框」回灌会话；agent 可用 `gh pr view --comments` / `gh pr diff` / `gh api` 读反馈 | 跳过 PR 回路，记 `Human Review: skipped`；**本地变更视图无需登录仍可用** | `gh` 登录是宿主级配置；forge 的 `gh` 子进程不继承 `GH_TOKEN` / `GITHUB_TOKEN`；没有 PR 时仍可做本地 diff 人审 |
+| 时间线 `dsh-timeline` | 插件 → 更多 → 时间线；**默认关闭** | 任务树 + 进度条 + 定时报告，替代 Todo | 继续用 `todo_write` + `.omx` 台账 | 启用前先问用户；`.omx/ultragoal` 仍是真源 |
+| 会话续跑 `dsh-session-auto-resume` | 插件页启用；**默认关闭** | Host 重启后自动续跑被中断的会话（刚启动即退出时先询问） | 手动继续（`.omx` 状态可续） | 会继续消耗模型调用；不是 `continue` 的替代 |
+| 会话搜索 `dsh-experimental-session-search` | 插件页启用；**默认关闭** | 提供 agent 工具检索过往会话 | 无（不影响本流程） | 默认关闭，不要假设可用 |
+| 持久终端 `dsh-experimental-terminal-bundle` | 插件页启用；**默认关闭** | 常驻 dev server / 测试 watcher 可跨工具调用 | 用后台 job（`run_in_background`） | 默认关闭；未启用时用 jobs |
+| 连接器（Notion / Linear / 飞书 / 腾讯文档 / 企业微信 / 钉钉 / 腾讯会议）与自定义 MCP | 插件 → 连接器（`dsh-client-ui-connectors` 插件默认关闭；连接器未安装/未连接） | agent 可读写对应服务内容 | 让用户贴文本或导出文件 | 安装/连接需用户点击；不要擅自安装或假定已连接 |
+| 会话侧栏 `/side` | 0.3.0 内置 Web 功能 | 用户从主线分支出侧栏对话（方案讨论/追问不污染主线） | 直接在主会话提问 | 用户侧功能，不是 agent 工具；不是默认通信通道 |
+| `session_send_message`（跨会话消息） | web profile 默认关闭（`tool-session-control` 行需 patch 开启） | 可向另一个普通 Session 发消息/派活 | 默认用 `send_message` 管 subagent 树 | 只发文本、不等待回答；subagent 目标不可用；需用户明确要求才用 |
+| 自动评审 `dsh-experimental-auto-review` | 本机已启用（Auto 权限模式下逐工具授权审查） | 工具调用前由模型按用户请求判断是否放行 | 用显式权限 preset（本机默认 danger-full-access） | **是工具授权审查，不是代码评审**，不能作为 code-review 证据 |
+| inspector / `inspector-trace` | 本机已启用（Session log / 统计 / Slots） | 诊断 Host 卡顿、查看会话记录 | 读 `.omx` 报告与日志 | 诊断用途，不是门禁证据 |

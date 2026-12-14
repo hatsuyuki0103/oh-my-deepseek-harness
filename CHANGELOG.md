@@ -2,6 +2,23 @@
 
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 格式，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.5.0] - 2026-12-11
+
+### Added
+
+- **DSH 0.3.0 能力适配（可选增强）**：`autopilot` 新增「DSH 0.3.0 可选能力适配」章节——把各阶段映射到 0.3.0 能力：`ultragoal` 可用 `enter_worktree` / `exit_worktree` 做隔离、时间线插件 `dsh-timeline` 做长任务进度、会话续跑 `dsh-session-auto-resume` / 持久终端做可靠性；`deep-interview` / `ralplan` 可用 Connectors 与 `/side`；并明确「未启用按原流程、不降低门禁」的边界。状态文件增可选 `human_review{status, source, url}`。
+- **`code-review` 新增「DSH 0.3.0 代码评审页 / PR 回路」**：把官方 Forge 套件（`@deepseek-ai/dsh-experimental-forge-bundle`）的「代码评审」页接入为**可选第三层人审**——`gh pr create` 绑定 PR → 用户在评审页评论 / 提交 review / 「添加到输入框」回灌会话 → rework；无 `gh` 登录时走本地变更视图或记 `Human Review: skipped`。明确：评审页是给人用的 PR 评审工作台，不是 AI 评审器（官方 README：模型没有读取已绑定变更请求的工具），双通道 APPROVE + CLEAR 仍是唯一机器门禁；`auto-review` 是工具授权审查，不是 code review。
+- `docs/capability-matrix.md` 增 §8「DSH 0.3.0 新能力矩阵」：Forge 套件 / 评审页 PR 回路 / 时间线 / 会话续跑 / 会话搜索 / 持久终端 / 连接器 / `/side` / `session_send_message` / auto-review / inspector 的启用方式、已启用行为、未启用降级与判别陷阱。
+- `package.json`：`dshWorkshop.compatibility.dshVersions` 增 `0.3.0-rc.2`；版本 `2.4.0` → `2.5.0`。
+- `test/skills.test.mjs`：版本与 CHANGELOG 断言更新到 `2.5.0`；新增 0.3.0 适配 token 锁（含非空洞自测）。
+
+### Changed
+
+- `autopilot` / `code-review` 最终清单各增可选项：记录 `Human Review` 状态（或 skipped 理由）；未把人审 / auto-review 当作 AI 评审证据。
+- `autopilot` 的 code-review 阶段补一句：双通道干净后可按 code-review 技能的评审页 / PR 回路请人复核；人审不替代 APPROVE + CLEAR。
+
+[2.5.0]: https://github.com/hatsuyuki0103/oh-my-deepseek-harness/releases/tag/v2.5.0
+
 ## [2.4.0] - 2026-12-11
 
 ### Added

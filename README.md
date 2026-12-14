@@ -13,6 +13,13 @@ OMX 风格的工作流技能集，为 [DeepSeek Harness](https://www.deepseekhar
 
 **视觉已支持**：`visual-ralph`（按参考图/URL 基线实现或重构前端 UI，DSH 视觉模型 + `read_image` 结构化判分 + 像素级迭代，并沉淀可复用设计系统）。visual-verdict / frontend-ui-ux / vision 属 OMX 内部机制，未独立移植；hud 是终端 HUD 编排，不依赖视觉模型，暂未收录。
 
+## v2.5.0 亮点（适配 DSH 0.3.0）
+
+- **`/autopilot` 接入 0.3.0 可选能力**：`code-review` 阶段新增可选「代码评审页 / PR 回路」（Forge 套件：`gh pr create` 绑定 PR → 用户在左侧「代码评审」页审阅、评论 →「添加到输入框」回灌 → rework）；`ultragoal` 可用 `enter_worktree` / `exit_worktree` 隔离实现、时间线插件做长任务进度、会话续跑做 Host 重启续跑、持久终端做常驻服务；`deep-interview` / `ralplan` 可用 Connectors 与 `/side`。未启用时全部按原流程降级、不降低门禁。
+- **`code-review` 明确分层**：DSH 自带「代码评审」页是**给人用的 PR/MR 评审工作台**，不是 AI 评审器（官方 README：模型没有读取已绑定变更请求的工具）；双通道 APPROVE + CLEAR 仍是唯一机器门禁；`auto-review` 是工具授权审查，不是代码评审。可选人审结果记 `Human Review: approved / changes-requested / pending / skipped`，不覆盖 AI 结论。
+- **`docs/capability-matrix.md` §8** 给出 0.3.0 新能力矩阵：Forge 套件 / 评审页 PR 回路 / 时间线 / 会话续跑 / 会话搜索 / 持久终端 / 连接器 / `/side` / `session_send_message` / auto-review / inspector 的启用、行为、降级与陷阱。
+- 兼容性：`dshVersions` 增 `0.3.0-rc.2`；仍为 27 技能，无需改技能清单；`npm test` 156+ 全绿。
+
 ## v2.3.0 亮点
 
 - **新增 `novel-forge` 技能**：长篇小说工坊——立意 → 世界观/人物/大纲 → 逐章成稿，用状态账本 + **六维逻辑闸**（台词 / 空间 / 物理 / 时间 / 人物 / 因果伏笔）把**可机器判定的**矛盾变成门禁证据；每章过闸才进下一章，附确定性校验引擎与**反 AI 腔体检**。正文与标注是否一致、人物声音、动机等语义层由技能内的语义审校 rubric 与反向抽取复核承接（不做「保证不犯硬伤」的承诺）。

@@ -40,10 +40,30 @@ code-review 或 ultraqa 不干净 → 带着发现回到 ralplan 重规划 → �
 1. **deep-interview（需求澄清闸）**：澄清意图/范围/非目标/约束/决策边界；产出 .omx/specs/deep-interview-{slug}.md（含访谈完成理由）。不清不往下走。
 2. **ralplan（共识规划闸）**：基于深访产物做预上下文摄取与共识规划；产出 .omx/plans/ 的 prd-*.md + test-spec-*.md + 持久化交接记录。**只有文件 ≠ 共识达成**；Architect→Critic 顺序评审（执行者：teammate（团队面可用）→ 子代理（降级），配 roles/ 提示词）是生命周期证据，执行授权 = 用户显式批准（--interactive 时）或用户在 autopilot 启动时已授权全程（此时记录授权依据）。评审缺失/被阻/不通过就停在 ralplan，不进 ultragoal。
 3. **ultragoal（持久实现+验证循环）**：只从已过闸的 ralplan 产物进入。用 DSH goal 工具建聚合目标（create_goal），.omx/ultragoal/ 台账（goals.json / ledger.jsonl）做检查点；实现、测试、构建/lint/typecheck 证据、清理与最终评审闸纪律都归它。进入后**默认组队**（官方团队九工具 + 共享任务板；团队面未挂载时退 `workflow` 扇出作为降级层，细则见「团队协作默认策略」），leader 持有目标与台账。
-4. **code-review（合入就绪闸）**：对 ultragoal 产出的 diff/产物跑 code-review 技能（code-reviewer：teammate（团队面可用）→ 子代理（降级））。干净 = 推荐 APPROVE 且架构状态 CLEAR。不干净且是修复型问题 → 进入 rework（只修评审发现，修完重跑 code-review）；不干净且暴露计划/需求错误 → 回 ralplan（带 return_to_ralplan_reason 与发现）。
+4. **code-review（合入就绪闸）**：对 ultragoal 产出的 diff/产物跑 code-review 技能（code-reviewer：teammate（团队面可用）→ 子代理（降级））。干净 = 推荐 APPROVE 且架构状态 CLEAR。不干净且是修复型问题 → 进入 rework（只修评审发现，修完重跑 code-review）；不干净且暴露计划/需求错误 → 回 ralplan（带 return_to_ralplan_reason 与发现）。**（可选，DSH 0.3.0）** 双通道干净后可按 code-review 技能的「DSH 0.3.0 代码评审页 / PR 回路」请人在 Forge 评审页复核；人审不替代 APPROVE + CLEAR。
 5. **ultraqa（对抗 QA 闸）**：干净评审后，面向用户行为/CLI/集成面/回归风险跑 ultraqa 技能。纯文档/平凡非运行时改动可显式跳过（记录条件与证据）。发现问题 → 存 QA 结论 → 回 ralplan。
 
 唯一正常终态：干净 code-review + 通过或显式跳过的 ultraqa 之后的 complete。取消/凭证阻塞/不可恢复的反复失败/用户显式停止可提前终止（保留状态可续）。
+
+## DSH 0.3.0 可选能力适配（不改变默认契约）
+
+> 0.3.0 新增能力都是**可选增强**：按当前 profile 插件页 / 名册实况为准；未启用或不可用时按原流程继续，不阻塞、不降低门禁。2026-12 本机 profile 现状：Forge 套件（变更请求与工作树）已启用；时间线、会话续跑、会话搜索、持久终端、连接器、自定义插件源默认关闭；`gh` 未登录时 GitHub PR 能力不可用（本地变更视图与工作树不受影响）。
+
+| autopilot 阶段 | 0.3.0 能力 | 怎么用 | 边界 / 降级 |
+|---|---|---|---|
+| deep-interview / ralplan | Connectors（Notion / Linear / 飞书 / 腾讯文档等官方连接器，或自定义 MCP）、`/side` 侧栏对话 | 需求或规格在 Notion/Linear/飞书时直接读原文；方案讨论放 `/side`，不污染主线上下文 | 连接器未安装/未连接时不可假设可读；不为读文档擅自装插件或改 profile（先问用户） |
+| ultragoal（执行） | `enter_worktree` / `exit_worktree`（Forge 套件，Git 检出内可用） | 高风险实现 / 大改 / 可并行的写入 lane 隔离到独立分支工作树；完成后再合并或对比 | 非 Git 检出不可用；`.omx` 未跟踪状态不会进 worktree（用主检出路径或手工同步）；共享文件仍串行；结束时 `exit_worktree` 回主检出 |
+| ultragoal（长任务可视化） | 时间线插件 `dsh-timeline`（官方可选，**默认关闭**：插件→更多→时间线 启用） | 长流程用任务树 + 进度条 + 定时报告替代 Todo | 启用前先问用户；`.omx/ultragoal` 台账仍是真源，不因启用而丢 |
+| ultragoal（可靠性） | 会话续跑 `@deepseek-ai/dsh-session-auto-resume`（官方可选，默认关闭）；持久终端插件（默认关闭） | Host 重启后自动续跑被中断的长任务；常驻 dev server / 测试 watcher 做 e2e | 开启前告知用户会继续消耗模型调用；未启用时用 `.omx` 状态 + 手动继续 |
+| code-review | code-review 技能「DSH 0.3.0 代码评审页 / PR 回路」 | 可选第三层人审：`gh pr create` 绑定 PR → 用户在「代码评审」页审阅并评论 → 评论回灌 → rework | 评审页是**人审 UI**，不是 AI 评审器；双通道 APPROVE + CLEAR 仍是合入门禁；`gh` 未登录时不启用 GitHub PR 回路（记 `Human Review: skipped`） |
+| ultraqa | 持久终端（可选）、inspector（本机已启用）/ `inspector-trace` 技能 | 常驻服务做 e2e；Host 卡顿用 trace 排查 | 未启用走原流程；不把 inspector 观测当作 QA 通过证据 |
+| 全程 | `/side`、会话面板（已读/未读、任务/子代理/变更请求分栏）、`session_send_message`（web profile 默认关闭） | 用户侧追问放 `/side` 不打断主线；跨会话派活需先启用 `tool-session-control` | 不把 `/side`、`session_send_message` 当默认通道；默认仍用 `send_message` 管 subagent 树 |
+
+**硬规则**：
+
+- 新能力缺失/不可用 → 按原降级路径继续，不标 failed；但**不得**用「评审页点批准」或「自动评审（auto-review 权限审查）」冒充双通道 review 证据。
+- 未经用户同意不启用全局插件/连接器/凭据（`gh auth login`、插件启用、连接器安装都要先经用户）。
+- 启用时间线后，最终证据仍落 `.omx/ultragoal/ledger.jsonl` 与 `.omx/state/…/autopilot-state.json`；启用 worktree 后在状态/报告里注明 cwd 与分支。
 
 ## 预上下文摄取
 
@@ -74,7 +94,7 @@ code-review 或 ultraqa 不干净 → 带着发现回到 ralplan 重规划 → �
 
 状态文件 .omx/state/{scope}/autopilot-state.json：
 
-- mode:"autopilot"、active、current_phase（deep-interview/ralplan/ultragoal/rework/code-review/ultraqa/complete/failed）、iteration、review_cycle、phase_cycle、handoff_artifacts{context_snapshot_path, deep_interview, ralplan, ralplan_consensus_gate{architect_review, critic_review, complete, authorized_by}, ultragoal, code_review, ultraqa}、review_verdict、qa_verdict、return_to_ralplan_reason。
+- mode:"autopilot"、active、current_phase（deep-interview/ralplan/ultragoal/rework/code-review/ultraqa/complete/failed）、iteration、review_cycle、phase_cycle、handoff_artifacts{context_snapshot_path, deep_interview, ralplan, ralplan_consensus_gate{architect_review, critic_review, complete, authorized_by}, ultragoal, code_review, ultraqa}、review_verdict、qa_verdict、return_to_ralplan_reason；可选 `human_review{status, source, url}`（DSH 0.3.0 评审页/PR 回路，仅人审证据，不参与 review_verdict 判定）。
 - 每个阶段开始/结束时写一次；交接产物路径必须真实存在。
 - review_verdict / qa_verdict 只能来自真实 teammate（团队面可用）→ 子代理（降级）/技能运行的持久证据，leader 自己的小结不算闸证据。
 
@@ -102,3 +122,5 @@ code-review 或 ultraqa 不干净 → 带着发现回到 ralplan 重规划 → �
 - [ ] 测试/构建/lint/typecheck 证据在交接产物中
 - [ ] 状态标记 complete（或取消状态连贯保留）
 - [ ] 给用户的最终摘要覆盖澄清、计划、实现、验证、评审与 QA 证据
+- [ ] （可选，DSH 0.3.0）PR/人审回路已记录 `Human Review` 状态（或注明 skipped 理由）；未把人审/auto-review 当作 AI 评审证据
+- [ ] （可选，DSH 0.3.0）若用了 worktree / 时间线 / 会话续跑 / 持久终端 / 连接器：已在交接物或摘要中注明启用了什么与降级口径

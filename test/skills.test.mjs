@@ -478,15 +478,17 @@ test('团队桥接：doctor 探测面与动态插件降级 / cancel 任务板收
   }
 })
 
-test('元数据与文档一致性：version 2.4.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
+test('元数据与文档一致性：version 2.5.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
   const pkgRaw = await readFile(path.join(PKG_ROOT, 'package.json'), 'utf8')
   const pkg = JSON.parse(pkgRaw)
-  assert.equal(pkg.version, '2.4.0')
+  assert.equal(pkg.version, '2.5.0')
   for (const f of ['test', 'CHANGELOG.md', 'docs']) {
     assert.ok(pkg.files.includes(f), `package.json files 应含 ${f}（实际：${JSON.stringify(pkg.files)}）`)
   }
   assert.ok(pkg.dshWorkshop.compatibility.dshVersions.includes('0.2.0-rc.1'),
     `dshVersions 应含 0.2.0-rc.1（实际：${JSON.stringify(pkg.dshWorkshop.compatibility.dshVersions)}）`)
+  assert.ok(pkg.dshWorkshop.compatibility.dshVersions.includes('0.3.0-rc.2'),
+    `dshVersions 应含 0.3.0-rc.2（DSH 0.3.0 适配，实际：${JSON.stringify(pkg.dshWorkshop.compatibility.dshVersions)}）`)
   assert.ok(pkgRaw.includes('spawn_teammate'), 'package.json 原文应含 spawn_teammate 能力见证（L5）')
 
   const changelog = await readFile(path.join(PKG_ROOT, 'CHANGELOG.md'), 'utf8')
@@ -494,10 +496,11 @@ test('元数据与文档一致性：version 2.4.0 / files / dshVersions / capabi
   assert.ok(changelog.includes('releases/tag/v2.0.1'), 'CHANGELOG 应含 releases/tag/v2.0.1')
   assert.ok(changelog.includes('## [1.5.0]'), 'CHANGELOG 应保留 ## [1.5.0] 历史段（锁历史不丢）')
   assert.ok(changelog.includes('## [2.4.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.4.0] - 2026-12-11」版本段标题')
+  assert.ok(changelog.includes('## [2.5.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.5.0] - 2026-12-11」版本段标题')
   // 非空洞自测：版本段标题被删除/改写必须红
   assert.throws(
     () => assert.ok(
-      changelog.replace('## [2.4.0] - 2026-12-11', '## [2.4.0]').includes('## [2.4.0] - 2026-12-11'),
+      changelog.replace('## [2.5.0] - 2026-12-11', '## [2.5.0]').includes('## [2.5.0] - 2026-12-11'),
       'fixture CHANGELOG 版本标题必红'
     ),
     /fixture CHANGELOG 版本标题必红/
@@ -815,5 +818,32 @@ test('引擎行为锁（抽查 token）：audit-batch 命名识别 / outfitDecla
   assert.throws(
     () => assert.match('// 空引擎 SEX-004', /SEX-004[^\n]{0,200}(不可豁免|豁免不|不得豁免|never|NEVER|HARD)|(?:不可豁免|never|NEVER|HARD)[^\n]{0,200}SEX-004/, 'fixture R9 标记必红'),
     /fixture R9 标记必红/
+  )
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DSH 0.3.0 适配契约（可选能力，不改变双通道门禁）
+// ─────────────────────────────────────────────────────────────────────────────
+test('DSH 0.3.0 适配契约：code-review 评审页/PR 回路 + autopilot 可选能力 + capability-matrix §8（非空洞自测）', async () => {
+  const cr = await readFile(path.join(SKILLS_DIR, 'code-review', 'SKILL.md'), 'utf8')
+  const CR_TOKENS = ['DSH 0.3.0', '代码评审页', 'Human Review', 'gh pr create', '本地变更视图', 'enter_worktree', 'auto-review', '不是 AI 评审器', 'APPROVE + CLEAR']
+  for (const token of CR_TOKENS) assert.ok(cr.includes(token), `code-review SKILL.md 缺 DSH 0.3.0 token：${token}`)
+
+  const ap = await readFile(path.join(SKILLS_DIR, 'autopilot', 'SKILL.md'), 'utf8')
+  const AP_TOKENS = ['DSH 0.3.0 可选能力适配', 'enter_worktree', 'dsh-timeline', '会话续跑', 'Human Review', 'human_review', '/side', 'session_send_message', 'auto-review']
+  for (const token of AP_TOKENS) assert.ok(ap.includes(token), `autopilot SKILL.md 缺 DSH 0.3.0 token：${token}`)
+
+  const matrix = await readFile(path.join(PKG_ROOT, 'docs', 'capability-matrix.md'), 'utf8')
+  const MX_TOKENS = ['## 8. DSH 0.3.0 新能力矩阵', '代码评审页', 'auto-review', 'enter_worktree', '/side', 'session_send_message']
+  for (const token of MX_TOKENS) assert.ok(matrix.includes(token), `capability-matrix.md 缺 DSH 0.3.0 token：${token}`)
+
+  // 非空洞自测：抽掉任一 token 的夹具必须被同一断言捕获
+  assert.throws(
+    () => { const fixture = ap.replace('DSH 0.3.0 可选能力适配', 'X'); if (!fixture.includes('DSH 0.3.0 可选能力适配')) throw new Error('fixture autopilot 0.3.0 token 必红') },
+    /fixture autopilot 0.3.0 token 必红/
+  )
+  assert.throws(
+    () => { const fixture = matrix.replace('## 8. DSH 0.3.0 新能力矩阵', '## 8.'); if (!fixture.includes('## 8. DSH 0.3.0 新能力矩阵')) throw new Error('fixture matrix §8 token 必红') },
+    /fixture matrix §8 token 必红/
   )
 })
