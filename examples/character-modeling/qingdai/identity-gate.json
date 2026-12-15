@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "calibration_version": "v0.3.1",
+  "generated_at": "2026-12-15T09:45:36.382Z",
+  "passed": true,
+  "evidence_level": "full",
+  "identity_verified": "full",
+  "mode": "multi",
+  "identity_scope": "front-facing-face-only; ArcFace/SSIM cannot verify profile/back/free-angle",
+  "verified_views": [
+    "hero_portrait",
+    "front"
+  ],
+  "unverified_views": [
+    "side",
+    "back",
+    "free-angle"
+  ],
+  "failure_codes": [],
+  "reasons": [],
+  "partial_reasons": [],
+  "thresholds": {
+    "construction_arcface_cosine": 0.8,
+    "construction_aligned_ssim": 0.55,
+    "sharpness_ratio": 0.5,
+    "landmark_nrmse": 0.1,
+    "face_det_score": 0.6,
+    "independent_arcface_cosine": 0.6,
+    "independent_aligned_ssim": 0.39,
+    "silhouette_front_iou": 0.88,
+    "texture_face_width_px": 250
+  },
+  "strict_overrides": [],
+  "baseline": {
+    "cross_view_cosine": 0.6579,
+    "cross_view_ssim": 0.435,
+    "note": "cross-view baseline: reference closeup face vs reference front-view face; gate is reference consistency, not biometric certification"
+  },
+  "checks": {
+    "anchor": {
+      "passed": true,
+      "metrics": {
+        "face_detected": true,
+        "face_width_px": 293.44
+      },
+      "thresholds": {
+        "min_face_width_px": 64
+      },
+      "reasons": []
+    },
+    "construction": {
+      "passed": true,
+      "hero_portrait": {
+        "passed": true,
+        "reasons": [],
+        "metrics": {
+          "available": true,
+          "face_detected": true,
+          "informational": false,
+          "det_score": 0.8175,
+          "arcface_cosine": 0.975,
+          "aligned_ssim": 0.6714,
+          "sharpness_ratio": 1.0934,
+          "landmark_nrmse": 0.0285,
+          "bbox": [
+            327.44,
+            382.05,
+            637.44,
+            785.78
+          ],
+          "face_width_px": 310,
+          "faces": [
+            {
+              "det_score": 0.8175,
+              "bbox": [
+                327.44,
+                382.05,
+                637.44,
+                785.78
+              ],
+              "face_width_px": 310,
+              "primary": true
+            }
+          ],
+          "faces_detected": 1
+        }
+      },
+      "front": {
+        "passed": true,
+        "reasons": [],
+        "metrics": {
+          "available": true,
+          "face_detected": true,
+          "informational": false,
+          "det_score": 0.8681,
+          "arcface_cosine": 0.965,
+          "aligned_ssim": 0.7787,
+          "sharpness_ratio": null,
+          "landmark_nrmse": 0.0381,
+          "bbox": [
+            327.92,
+            95.8,
+            409.14,
+            197.31
+          ],
+          "face_width_px": 81.23,
+          "faces": [
+            {
+              "det_score": 0.8681,
+              "bbox": [
+                327.92,
+                95.8,
+                409.14,
+                197.31
+              ],
+              "face_width_px": 81.23,
+              "primary": true
+            }
+          ],
+          "faces_detected": 1
+        }
+      },
+      "reasons": []
+    },
+    "independent": {
+      "passed": true,
+      "status": "pass",
+      "metrics": {
+        "arcface_cosine": 0.6572,
+        "aligned_ssim": 0.4609,
+        "det_score": 0.8681
+      },
+      "thresholds": {
+        "independent_arcface_cosine": 0.6,
+        "independent_aligned_ssim": 0.39,
+        "face_det_score": 0.6
+      },
+      "reasons": []
+    },
+    "silhouette": {
+      "passed": true,
+      "metrics": {
+        "front_iou": 0.9184,
+        "side_iou": 0.9558,
+        "back_iou": 0.891
+      },
+      "thresholds": {
+        "silhouette_front_iou": 0.88
+      },
+      "reasons": []
+    },
+    "texture": {
+      "passed": true,
+      "metrics": {
+        "texture_face_width_px": 276.4
+      },
+      "thresholds": {
+        "texture_face_width_px": 250
+      },
+      "reasons": []
+    },
+    "asset": {
+      "passed": true,
+      "metrics": {
+        "glb_exists": true,
+        "glb_bytes": 8201300,
+        "glb_sha256": "f9d7732a0b2dea707c8a40f9bc513cbf455b9c46358c0786d4c98d2c379c6248",
+        "glb_sha256_match": true,
+        "blend_exists": true,
+        "blend_bytes": 14562575,
+        "blend_sha256": "2dd4dcd2402ac191e8b7554d8f183907bf36748b0c97d71fbc2a6ff55f47cf6e",
+        "blend_sha256_match": true,
+        "reimport": {
+          "meshes": 1,
+          "triangles": 180220,
+          "materials": [
+            "CM_back",
+            "CM_front",
+            "CM_side"
+          ],
+          "images": [
+            "atlas_back",
+            "atlas_front",
+            "atlas_side"
+          ],
+          "bbox_min": [
+            -0.1812,
+            -0.1728,
+            0.0144
+          ],
+          "bbox_max": [
+            0.1823,
+            0.1698,
+            1.6635
+          ]
+        },
+        "reimport_ok": true,
+        "errors": [],
+        "ok": true
+      },
+      "reasons": []
+    },
+    "visual_review": {
+      "status": "pass",
+      "fresh": true,
+      "reviewer": "qa-independent-1",
+      "reviewed_at": "2026-12-15T09:39:22.233Z",
+      "stale_views": [],
+      "passed": true
+    }
+  },
+  "metrics": {
+    "anchor": {
+      "face_detected": true,
+      "face_width_px": 293.44,
+      "source": "closeup"
+    },
+    "front_reference": {
+      "available": true,
+      "face_detected": true,
+      "det_score": 0.8493,
+      "path": "work/identity/front_reference.png",
+      "bbox": [
+        42.94,
+        47.04,
+        99.73,
+        119.1
+      ],
+      "kps_source": "prepare"
+    },
+    "texture_face_width_px": 276.4
+  },
+  "visual_review": {
+    "status": "pass",
+    "fresh": true,
+    "reviewer": "qa-independent-1",
+    "reviewed_at": "2026-12-15T09:39:22.233Z",
+    "stale_views": [],
+    "passed": true
+  },
+  "inputs": {
+    "manifest": "character.json",
+    "prepare": "work/prepare.json",
+    "render": "work/render.json",
+    "metrics": "work/gate-metrics.json",
+    "visual_review": "visual-review.json",
+    "refs": {
+      "closeup": "reference.png",
+      "front": "reference.png",
+      "side": "reference.png",
+      "back": "reference.png"
+    }
+  }
+}

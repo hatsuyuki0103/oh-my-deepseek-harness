@@ -234,6 +234,7 @@ const CANONICAL_MATRIX = {
   'build-fix': ['executor', 'serial', '受影响模块独占', '复现命令 + 修复后同命令'],
   'cancel': ['lead', 'lead-only', '状态文件独占', '终态文件 + `job_list`'],
   'canslim-trader': ['analyst+executor', 'serial', '`<root>/data/**` 独占（单写者）', '`python -m ptrade scan --json` + `ledger` 输出'],
+  'character-modeling': ['executor+verifier', 'staged', '`skills/character-modeling/**` + `lib/character-modeling/**` 独占', '`node --test test/e2e/character-modeling.e2e.mjs` 退出码 + `identity-gate.json`（passed/evidence_level）'],
   'code-review': ['code-reviewer+architect', 'fan-out(2 独立)', '只读', '双通道结论（APPROVE/CLEAR）'],
   'deep-interview': ['analyst+lead', 'serial', '`.omx/interviews` / `.omx/specs`', '访谈产物 + 歧义评分'],
   'design': ['executor+verifier', 'staged', '`DESIGN.md` 独占', '设计证据清单'],
@@ -478,10 +479,10 @@ test('团队桥接：doctor 探测面与动态插件降级 / cancel 任务板收
   }
 })
 
-test('元数据与文档一致性：version 2.5.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
+test('元数据与文档一致性：version 2.6.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
   const pkgRaw = await readFile(path.join(PKG_ROOT, 'package.json'), 'utf8')
   const pkg = JSON.parse(pkgRaw)
-  assert.equal(pkg.version, '2.5.0')
+  assert.equal(pkg.version, '2.6.0')
   for (const f of ['test', 'CHANGELOG.md', 'docs']) {
     assert.ok(pkg.files.includes(f), `package.json files 应含 ${f}（实际：${JSON.stringify(pkg.files)}）`)
   }
@@ -497,6 +498,7 @@ test('元数据与文档一致性：version 2.5.0 / files / dshVersions / capabi
   assert.ok(changelog.includes('## [1.5.0]'), 'CHANGELOG 应保留 ## [1.5.0] 历史段（锁历史不丢）')
   assert.ok(changelog.includes('## [2.4.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.4.0] - 2026-12-11」版本段标题')
   assert.ok(changelog.includes('## [2.5.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.5.0] - 2026-12-11」版本段标题')
+  assert.ok(changelog.includes('## [2.6.0] - 2026-12-15'), 'CHANGELOG 应含「## [2.6.0] - 2026-12-15」版本段标题')
   // 非空洞自测：版本段标题被删除/改写必须红
   assert.throws(
     () => assert.ok(
@@ -505,18 +507,28 @@ test('元数据与文档一致性：version 2.5.0 / files / dshVersions / capabi
     ),
     /fixture CHANGELOG 版本标题必红/
   )
+  assert.throws(
+    () => assert.ok(
+      changelog.replace('## [2.6.0] - 2026-12-15', '## [2.6.0]').includes('## [2.6.0] - 2026-12-15'),
+      'fixture CHANGELOG 2.6.0 版本标题必红'
+    ),
+    /fixture CHANGELOG 2.6.0 版本标题必红/
+  )
 
   const readme = await readFile(README_PATH, 'utf8')
-  assert.ok(readme.includes('共 27 技能'), 'README.md 应含「共 27 技能」')
+  assert.ok(readme.includes('共 28 技能'), 'README.md 应含「共 28 技能」')
   assert.ok(readme.includes('docs/capability-matrix.md'), 'README.md 应含能力矩阵指针')
+  assert.ok(readme.includes('character-modeling'), 'README.md 应包含 character-modeling 技能说明')
+  assert.ok(readme.includes('references/local-setup.md'), 'README.md 应指向技能内 references/local-setup.md（额外本地依赖说明）')
 
   const readmeZh = await readFile(path.join(PKG_ROOT, 'README.zh.md'), 'utf8')
   assert.ok(readmeZh.includes('docs/capability-matrix.md'), 'README.zh.md 应含能力矩阵指针')
   assert.equal(readmeZh.includes('v0.1.0 pilot'), false, 'README.zh.md 不得含陈旧「v0.1.0 pilot」句')
 
   const entry = await readFile(path.join(PKG_ROOT, 'docs', 'awesome-dsh-plugin-entry.yml'), 'utf8')
-  assert.ok(entry.includes('and 18 more'), 'awesome entry 应含 and 18 more')
-  assert.ok(entry.includes('27 个技能'), 'awesome entry 应含 27 个技能')
+  assert.ok(entry.includes('and 19 more'), 'awesome entry 应含 and 19 more')
+  assert.ok(entry.includes('28 个技能'), 'awesome entry 应含 28 个技能')
+  assert.ok(entry.includes('character-modeling'), 'awesome entry 应提及 character-modeling')
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -565,10 +577,10 @@ test('TA-07 删除锁定：媒体技能名在文档/技能/测试面清零（含
 })
 
 // 计数残留正则：源码内运行时拼接（与 test-spec §2 冻结模式等价；此处不复制字面量，避免自指）
-const STALE_COUNT = ['2', '6'].join('')   // 计数残留锁：锁「上一代计数 26」（v2.4.0 起 27 技能）
+const STALE_COUNT = ['2', '7'].join('')   // 计数残留锁：锁「上一代计数 27」（v2.6.0 起 28 技能）
 // R1：`27\s*(技能|个技能|个|行|skills?)` 允许无空格写法（27个技能 / 27行 / 27skills）；整体大小写不敏感
 const COUNT_RESIDUE_RE = new RegExp(
-  [STALE_COUNT, '\\s*(技能|个技能|个|行|skills?)|', STALE_COUNT, '/', STALE_COUNT, '|完整 ', STALE_COUNT, '|and 1', '7 more|媒体', '生成'].join(''),
+  [STALE_COUNT, '\\s*(技能|个技能|个|行|skills?)|', STALE_COUNT, '/', STALE_COUNT, '|完整 ', STALE_COUNT, '|and 1', '8 more|媒体', '生成'].join(''),
   'i'
 )
 
@@ -751,24 +763,60 @@ test('novel-forge-18x 契约（T-H-SKILL-CONTRACT）：目录白名单 + frontma
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 技能数硬锁（PRD §13.4）：目录派生 + 硬值 27 双锁 + SKILL_PTR_FILES 20 项
+// 技能数硬锁（PRD §13.4）：目录派生 + 硬值 28 双锁 + SKILL_PTR_FILES 20 项
 // ─────────────────────────────────────────────────────────────────────────────
-test('技能数硬锁：SKILL_COUNT === 27 且 SKILL_PTR_FILES 20 项（第 28 个技能 / 指针清单漂移必红）', async () => {
+test('技能数硬锁：SKILL_COUNT === 28 且 SKILL_PTR_FILES 20 项（第 29 个技能 / 指针清单漂移必红）', async () => {
   const dirs = await skillDirs()
-  assert.equal(SKILL_COUNT, 27, '技能目录数必须硬锁为 27（新增第 28 个技能时须显式改此锁与 CANONICAL_MATRIX）')
-  assert.equal(dirs.length, 27, 'skills/ 目录数必须为 27（目录派生与硬值双锁）')
-  assert.equal(SKILL_PTR_FILES.length, 20, 'SKILL_PTR_FILES 必须恰 20 项（19 个既有技能 + novel-forge-18x）')
+  assert.equal(SKILL_COUNT, 28, '技能目录数必须硬锁为 28（新增第 29 个技能时须显式改此锁与 CANONICAL_MATRIX）')
+  assert.equal(dirs.length, 28, 'skills/ 目录数必须为 28（目录派生与硬值双锁）')
+  assert.equal(SKILL_PTR_FILES.length, 20, 'SKILL_PTR_FILES 必须恰 20 项（character-modeling 不引用可选能力，无需指针）')
   assert.ok(SKILL_PTR_FILES.includes('novel-forge-18x'), 'SKILL_PTR_FILES 必须含 novel-forge-18x')
   for (const name of SKILL_PTR_FILES) assert.ok(dirs.includes(name), `SKILL_PTR_FILES 项必须是现有技能目录：${name}`)
-  // 非空洞自测：模拟第 28 个技能 / 指针清单漏登记 → 必红
+  // 非空洞自测：模拟第 29 个技能 / 指针清单漏登记 → 必红
   assert.throws(
-    () => assert.equal([...dirs, 'injected-skill'].length, 27, 'fixture 第 28 个技能必红'),
-    /fixture 第 28 个技能必红/
+    () => assert.equal([...dirs, 'injected-skill'].length, 28, 'fixture 第 29 个技能必红'),
+    /fixture 第 29 个技能必红/
   )
   assert.throws(
     () => assert.equal([...SKILL_PTR_FILES, 'injected-skill'].length, 20, 'fixture 指针清单漂移必红'),
     /fixture 指针清单漂移必红/
   )
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// character-modeling 仓库契约（第 28 个技能 / v2.6.0）：frontmatter + references + 本地依赖/许可指引
+// 行为与门禁的详细契约在 test/character-modeling.test.mjs；此处只锁仓库集成面。
+// ─────────────────────────────────────────────────────────────────────────────
+const CM_SKILL_DIR = path.join(SKILLS_DIR, 'character-modeling')
+const CM_REQUIRED_REFS = ['input-layout.md', 'identity-gate.md', 'local-setup.md', 'prior-art.md']
+const CM_DESC_TOKENS = ['本地', '人物建模', '三视图', '人脸', '不调用付费 API']
+
+test('character-modeling 契约：frontmatter 触发词 + 必需 references + 无付费 API 声明 + README/THIRD_PARTY_NOTICES 指引', async () => {
+  const content = await readFile(path.join(CM_SKILL_DIR, 'SKILL.md'), 'utf8')
+  const { meta } = parseFrontmatter(content)
+  assert.equal(meta.name, 'character-modeling', 'frontmatter name 必须等于目录名')
+  for (const token of CM_DESC_TOKENS) {
+    assert.ok(meta.description.includes(token), `description 应含触发/边界词「${token}」`)
+  }
+  // 非空洞自测：缺 token 的夹具必红
+  assert.throws(
+    () => { for (const token of CM_DESC_TOKENS) assert.ok('空描述'.includes(token), `fixture 缺 ${token}`) },
+    /fixture 缺 本地/
+  )
+  for (const ref of CM_REQUIRED_REFS) {
+    const ok = await readFile(path.join(CM_SKILL_DIR, 'references', ref)).then(() => true, () => false)
+    assert.ok(ok, `缺少 skills/character-modeling/references/${ref}`)
+  }
+  // 新技能不引用可选能力/ralph → 无需降级指针（SKILL_PTR_FILES 保持 20 项；若未来引用须同步列表与 README「23 个」）
+  assert.equal(SKILL_PTR_FILES.includes('character-modeling'), false, 'character-modeling 当前无需可选能力降级指针')
+  // 本地依赖指引与许可声明：README → 技能内 local-setup；THIRD_PARTY_NOTICES 记模型/Blender 来源、许可与非内嵌
+  const readme = await readFile(README_PATH, 'utf8')
+  assert.ok(readme.includes('skills/character-modeling/references/local-setup.md'), 'README 应链接 local-setup.md')
+  const notices = await readFile(path.join(PKG_ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+  for (const token of ['InsightFace', 'buffalo_l', 'non-commercial research', 'U-2-Net', 'rembg',
+    'u2net_human_seg.onnx', 'Blender', 'GPL', 'not redistributed']) {
+    assert.ok(notices.includes(token), `THIRD_PARTY_NOTICES 缺许可声明 token：${token}`)
+  }
 })
 
 // ─────────────────────────────────────────────────────────────────────────────

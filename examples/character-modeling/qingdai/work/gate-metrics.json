@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-15T09:45:36Z",
+  "ok": true,
+  "faces_detected": 3,
+  "faces": [
+    {
+      "view": "hero_portrait",
+      "det_score": 0.8175,
+      "bbox": [
+        327.44,
+        382.05,
+        637.44,
+        785.78
+      ],
+      "face_width_px": 310.0,
+      "primary": true
+    },
+    {
+      "view": "front",
+      "det_score": 0.8681,
+      "bbox": [
+        327.92,
+        95.8,
+        409.14,
+        197.31
+      ],
+      "face_width_px": 81.23,
+      "primary": true
+    },
+    {
+      "view": "side",
+      "det_score": 0.7987,
+      "bbox": [
+        319.97,
+        93.28,
+        393.43,
+        198.09
+      ],
+      "face_width_px": 73.46,
+      "primary": true
+    }
+  ],
+  "texture_face_width_source": "prepare.identity_overlay",
+  "anchor": {
+    "source": "closeup",
+    "face_detected": true,
+    "det_score": 0.8426,
+    "bbox": [
+      89.22,
+      130.34,
+      382.65,
+      483.84
+    ],
+    "face_width_px": 293.44,
+    "faces_detected": 1
+  },
+  "front_reference": {
+    "available": true,
+    "face_detected": true,
+    "det_score": 0.8493,
+    "path": "work/identity/front_reference.png",
+    "bbox": [
+      42.94,
+      47.04,
+      99.73,
+      119.1
+    ],
+    "kps_source": "prepare"
+  },
+  "texture_face_width_px": 276.4,
+  "views": {
+    "hero_portrait": {
+      "available": true,
+      "face_detected": true,
+      "informational": false,
+      "det_score": 0.8175,
+      "arcface_cosine": 0.975,
+      "aligned_ssim": 0.6714,
+      "sharpness_ratio": 1.0934,
+      "landmark_nrmse": 0.0285,
+      "bbox": [
+        327.44,
+        382.05,
+        637.44,
+        785.78
+      ],
+      "face_width_px": 310.0,
+      "faces": [
+        {
+          "det_score": 0.8175,
+          "bbox": [
+            327.44,
+            382.05,
+            637.44,
+            785.78
+          ],
+          "face_width_px": 310.0,
+          "primary": true
+        }
+      ],
+      "faces_detected": 1
+    },
+    "front": {
+      "available": true,
+      "face_detected": true,
+      "informational": false,
+      "det_score": 0.8681,
+      "arcface_cosine": 0.965,
+      "aligned_ssim": 0.7787,
+      "sharpness_ratio": null,
+      "landmark_nrmse": 0.0381,
+      "bbox": [
+        327.92,
+        95.8,
+        409.14,
+        197.31
+      ],
+      "face_width_px": 81.23,
+      "faces": [
+        {
+          "det_score": 0.8681,
+          "bbox": [
+            327.92,
+            95.8,
+            409.14,
+            197.31
+          ],
+          "face_width_px": 81.23,
+          "primary": true
+        }
+      ],
+      "faces_detected": 1
+    },
+    "side": {
+      "available": true,
+      "face_detected": true,
+      "informational": true,
+      "det_score": 0.7987,
+      "arcface_cosine": 0.3262,
+      "aligned_ssim": 0.2349,
+      "sharpness_ratio": null,
+      "landmark_nrmse": 0.2028,
+      "bbox": [
+        319.97,
+        93.28,
+        393.43,
+        198.09
+      ],
+      "face_width_px": 73.46,
+      "faces": [
+        {
+          "det_score": 0.7987,
+          "bbox": [
+            319.97,
+            93.28,
+            393.43,
+            198.09
+          ],
+          "face_width_px": 73.46,
+          "primary": true
+        }
+      ],
+      "faces_detected": 1
+    },
+    "back": {
+      "available": true,
+      "face_detected": false,
+      "informational": true,
+      "det_score": null,
+      "arcface_cosine": null,
+      "aligned_ssim": null,
+      "sharpness_ratio": null,
+      "landmark_nrmse": null,
+      "bbox": null,
+      "face_width_px": null,
+      "faces": [],
+      "faces_detected": 0
+    },
+    "form_three_quarter": {
+      "available": true,
+      "face_detected": false,
+      "informational": true,
+      "det_score": null,
+      "arcface_cosine": null,
+      "aligned_ssim": null,
+      "sharpness_ratio": null,
+      "landmark_nrmse": null,
+      "bbox": null,
+      "face_width_px": null,
+      "faces": [],
+      "faces_detected": 0
+    }
+  },
+  "independent": {
+    "available": true,
+    "face_detected": true,
+    "arcface_cosine": 0.6572,
+    "aligned_ssim": 0.4609,
+    "det_score": 0.8681,
+    "front_ref_det_score": 0.8493,
+    "kps_source": "prepare"
+  },
+  "silhouette": {
+    "front_iou": 0.9184,
+    "side_iou": 0.9558,
+    "back_iou": 0.891
+  },
+  "asset": {
+    "glb_exists": true,
+    "glb_bytes": 8201300,
+    "glb_sha256": "f9d7732a0b2dea707c8a40f9bc513cbf455b9c46358c0786d4c98d2c379c6248",
+    "glb_sha256_match": true,
+    "blend_exists": true,
+    "blend_bytes": 14562575,
+    "blend_sha256": "2dd4dcd2402ac191e8b7554d8f183907bf36748b0c97d71fbc2a6ff55f47cf6e",
+    "blend_sha256_match": true,
+    "reimport": {
+      "meshes": 1,
+      "triangles": 180220,
+      "materials": [
+        "CM_back",
+        "CM_front",
+        "CM_side"
+      ],
+      "images": [
+        "atlas_back",
+        "atlas_front",
+        "atlas_side"
+      ],
+      "bbox_min": [
+        -0.1812,
+        -0.1728,
+        0.0144
+      ],
+      "bbox_max": [
+        0.1823,
+        0.1698,
+        1.6635
+      ]
+    },
+    "reimport_ok": true,
+    "errors": [],
+    "ok": true
+  },
+  "checks_meta": {
+    "calibration_version": "v0.3.1",
+    "baseline": {
+      "cross_view_cosine": 0.6579,
+      "cross_view_ssim": 0.435
+    },
+    "baseline_definition": "reference closeup anchor face vs source front-view face (PRD v0.3.1, pre-registered)",
+    "aligned_size": 112,
+    "det_size": [
+      640,
+      640
+    ],
+    "face_composite_gray": 205,
+    "model_pack": "buffalo_l",
+    "modules": [
+      "detection",
+      "recognition"
+    ],
+    "silhouette_normalization": "bbox-crop -> 256x512 INTER_AREA; raw alpha>32 vs canonical mask>127",
+    "texture_face_width_source": "prepare.identity_overlay",
+    "front_reference_kps_source": "prepare",
+    "warnings": []
+  }
+}

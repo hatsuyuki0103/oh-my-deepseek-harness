@@ -1,0 +1,36 @@
+{
+  "grid": {
+    "nx": 129,
+    "ny": 101,
+    "nz": 385,
+    "voxel_mm": 4.375
+  },
+  "vertices": 90112,
+  "triangles": 180220,
+  "bbox": {
+    "min": [
+      -0.1812,
+      -0.1728,
+      0.0144
+    ],
+    "max": [
+      0.1823,
+      0.1698,
+      1.6635
+    ]
+  },
+  "watertight": true,
+  "winding_consistent": true,
+  "volume_m3": 0.06284,
+  "area_m2": 1.4151,
+  "material_faces": {
+    "front": 62641,
+    "back": 56721,
+    "side": 60858
+  },
+  "materials": [
+    "front",
+    "back",
+    "side"
+  ]
+}

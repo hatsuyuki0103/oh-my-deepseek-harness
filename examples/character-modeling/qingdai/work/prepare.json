@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "slug": "qingdai",
+  "name": "青黛",
+  "mode": "multi",
+  "height_cm": 168,
+  "world": {
+    "height_m": 1.68,
+    "x_min": -0.27999999999999997,
+    "x_max": 0.27999999999999997,
+    "y_min": -0.21875,
+    "y_max": 0.21875,
+    "z_min": 0,
+    "z_max": 1.68,
+    "px_per_m": 457.14285714285717,
+    "atlas_w": 256,
+    "atlas_h": 768,
+    "side_w": 200
+  },
+  "atlases": {
+    "front": "atlas_front.png",
+    "side": "atlas_side.png",
+    "back": "atlas_back.png"
+  },
+  "masks": {
+    "front": "masks/canonical_front.png",
+    "side": "masks/canonical_side.png",
+    "back": "masks/canonical_back.png"
+  },
+  "identity": {
+    "source": "closeup",
+    "anchor_path": "identity/anchor.png",
+    "bbox_in_anchor": [
+      92.27555084228516,
+      126.31015014648438,
+      379.456298828125,
+      484.35723876953125
+    ],
+    "kps": [
+      [
+        150.76,
+        288.73
+      ],
+      [
+        280.87,
+        263.61
+      ],
+      [
+        220.25,
+        354.58
+      ],
+      [
+        199.69,
+        420.89
+      ],
+      [
+        288.14,
+        400.18
+      ]
+    ],
+    "det_score": 0.8102,
+    "embedding_norm": 22.203,
+    "face_width_px": 287.2
+  },
+  "front_reference": {
+    "path": "identity/front_reference.png",
+    "source": "front",
+    "bbox_in_crop": [
+      42.94244384765625,
+      47.03999710083008,
+      99.72943115234375,
+      119.09626770019531
+    ],
+    "kps_in_crop": [
+      [
+        57.28,
+        75.05
+      ],
+      [
+        84.34,
+        73.42
+      ],
+      [
+        71.62,
+        90.28
+      ],
+      [
+        62.45,
+        102.84
+      ],
+      [
+        83.06,
+        101.53
+      ]
+    ],
+    "det_score": 0.8493
+  },
+  "identity_overlay": {
+    "applied": true,
+    "residual_mean_px": 4.48,
+    "residual_max_px": 8.26,
+    "residual_mean_mask_px": 0.9,
+    "residual_max_mask_px": 1.65,
+    "face_width_px": 276.4,
+    "limit_y": 716,
+    "mask_merge_row": 111,
+    "warped_alpha_ratio": 0.0526
+  },
+  "texture_face_width_px": 276.4,
+  "texture_face_width_source": "prepare.identity_overlay",
+  "hero_focus": {
+    "center_z": 1.5351,
+    "ortho_scale": 0.48,
+    "face_height_m": 0.1534,
+    "source": "front_face"
+  },
+  "views_present": [
+    "back",
+    "closeup",
+    "front",
+    "side"
+  ],
+  "front_face_kps_canonical": [
+    [
+      116.23,
+      58.45
+    ],
+    [
+      142.56,
+      56.86
+    ],
+    [
+      130.18,
+      73.27
+    ],
+    [
+      121.26,
+      85.5
+    ],
+    [
+      141.32,
+      84.23
+    ]
+  ],
+  "warnings": []
+}

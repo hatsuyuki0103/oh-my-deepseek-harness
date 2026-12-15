@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "slug": "qingdai",
+  "name": "青黛",
+  "height_cm": 168,
+  "notes": "Reference sheet: face closeup + front/side/back full-body. Boxes and clip polygons are in source-image pixels. The clip polygons separate the overlapping closeup/shoulder region from the front figure.",
+  "views": {
+    "closeup": {
+      "image": "refs/reference.png",
+      "box": [0, 0, 540, 830],
+      "clip": [[0, 0], [500, 0], [500, 550], [540, 550], [540, 830], [0, 830]]
+    },
+    "front": {
+      "image": "refs/reference.png",
+      "box": [495, 8, 700, 816],
+      "clip": [[495, 0], [700, 0], [700, 816], [540, 816], [540, 550], [495, 550]]
+    },
+    "side": {
+      "image": "refs/reference.png",
+      "box": [690, 8, 890, 806],
+      "facing": "left"
+    },
+    "back": {
+      "image": "refs/reference.png",
+      "box": [890, 8, 1085, 817]
+    }
+  }
+}

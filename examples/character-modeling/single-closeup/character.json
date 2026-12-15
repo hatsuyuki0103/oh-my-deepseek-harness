@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "slug": "single-closeup",
+  "name": "青黛 (single-view closeup)",
+  "height_cm": 168,
+  "notes": "Single-view fixture: the closeup crop used as the only front image. Demonstrates the honest single-view path: mode=single, evidence_level=partial, identity_verified=construction-only. No side/back/independent cross-view evidence exists.",
+  "views": {
+    "front": {
+      "image": "refs/closeup.png"
+    }
+  }
+}

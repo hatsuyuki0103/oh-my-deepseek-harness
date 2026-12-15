@@ -96,7 +96,7 @@ DSH 版 team = **官方 Agent Teams 团队原生化**：leader 负责拆路、�
 
 ## 技能→teammate 调度矩阵（摘要）
 
-完整 27 行表在 [`references/skill-dispatch.md`](references/skill-dispatch.md)，与本表同源（改一处必须同步另一处）。
+完整 28 行表在 [`references/skill-dispatch.md`](references/skill-dispatch.md)，与本表同源（改一处必须同步另一处）。
 
 | 技能 | 建议角色 | 并行性 | 写入范围策略 | 证据要求 |
 |---|---|---|---|---|
@@ -106,6 +106,7 @@ DSH 版 team = **官方 Agent Teams 团队原生化**：leader 负责拆路、�
 | `build-fix` | executor | serial | 受影响模块独占 | 复现命令 + 修复后同命令 |
 | `cancel` | lead | lead-only | 状态文件独占 | 终态文件 + `job_list` |
 | `canslim-trader` | analyst+executor | serial | `<root>/data/**` 独占（单写者） | `python -m ptrade scan --json` + `ledger` 输出 |
+| `character-modeling` | executor+verifier | staged | `skills/character-modeling/**` + `lib/character-modeling/**` 独占 | `node --test test/e2e/character-modeling.e2e.mjs` 退出码 + `identity-gate.json`（passed/evidence_level） |
 | `code-review` | code-reviewer+architect | fan-out(2 独立) | 只读 | 双通道结论（APPROVE/CLEAR） |
 | `deep-interview` | analyst+lead | serial | `.omx/interviews` / `.omx/specs` | 访谈产物 + 歧义评分 |
 | `design` | executor+verifier | staged | `DESIGN.md` 独占 | 设计证据清单 |
