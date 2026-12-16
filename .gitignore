@@ -8,8 +8,3 @@ msg.txt
 
 # 夹具目录只读：lint 生成的报告不得入库
 test/fixtures/**/reports/
-
-# character-modeling local runtime / Python bytecode
-__pycache__/
-*.pyc
-.character-modeling.lock

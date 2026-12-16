@@ -13,22 +13,12 @@ OMX 风格的工作流技能集，为 [DeepSeek Harness](https://www.deepseekhar
 
 **视觉已支持**：`visual-ralph`（按参考图/URL 基线实现或重构前端 UI，DSH 视觉模型 + `read_image` 结构化判分 + 像素级迭代，并沉淀可复用设计系统）。visual-verdict / frontend-ui-ux / vision 属 OMX 内部机制，未独立移植；hud 是终端 HUD 编排，不依赖视觉模型，暂未收录。
 
-## v2.6.0 亮点
-
-- **新增 `character-modeling` 技能（第 28 个技能，建模类）**：本地身份锁定人物建模——输入单张参考图 / 三视图（姿态图仅登记为 `extras`，仍需另给 `front`），用本机 u2net 抠图 + InsightFace 身份锚点 + 轮廓 SDF 外壳 → Blender 4.5 无头渲染，产出可打开的 `model/character.glb` / `.blend`、hero/front/side/back 展示图、`form_three_quarter` 素模（仅几何证据）、`report.md` 与 `identity-gate.json`；**纯本地、运行时零网络、不接任何付费 API**，参考图不出本机。
-- **人脸双轨门禁（`identity-gate.json` 为唯一事实源）**：轨 A 构造一致性——**hero_portrait** 检 ArcFace cos ≥ 0.80、对齐 SSIM ≥ 0.55、sharpness ratio ≥ 0.50（**仅 hero 必检**）、5 点 landmark NRMSE ≤ 0.10、det ≥ 0.60；**front** 检 cos ≥ 0.80、SSIM ≥ 0.55、landmark NRMSE ≤ 0.10、det ≥ 0.60（**front 不检 sharpness**）；轨 B 独立跨视角（front 渲染 vs 正面全身参考脸：cos ≥ 0.60、SSIM ≥ 0.39、det ≥ 0.60）；另加轮廓 IoU ≥ 0.88 与资产完整性。`full` 公式统一为 `mode=multi && closeup anchor && anchor.face_width_px≥128 && texture_face_width_px≥250 && independent pass && fresh visual pass`；缺 closeup / 独立参考 / side+back / 低分辨率 / 目检缺失或过期 → `partial`（`identity_verified="construction-only"`），失败 → `failed`（exit 4）。
-- **阈值纪律与目检绑定**：verdict 只由 Node 重算，`gate`/`build` 不接受旧 metrics 或手改结论；阈值覆盖只能收紧、不能关闭必需项；`visual-review.json` 绑定当前 5 张最终渲染的 SHA-256（缺/过期 → `partial`，fail → `failed`），`gate` 不代写 review。
-- **诚实范围边界**：v1 不交付带贴图的 3/4 或自由角度渲染（仅 0°/90°/180° 三视图时中间角度会重影/拉丝）；**hero/front/side/back 的贴图视图是参考 atlas 的纯 emission 投影（无漫反射明暗/无自阴影，避免外壳台阶产生重影/矩形明暗）**，真实几何厚度由 `form_three_quarter` 无贴图素模 + 灯光证明；已知残留：特写发丝外缘轻微灰晕、头顶被参考特写裁平、花簪在 hero/front 不完整、back 双手缺失（如实写入报告与目检 notes）；`unverified_views` 恒含 `side` / `back` / `free-angle`；`front` 必填，`extras` 仅元数据（`UNUSED_EXTRA` warning，不参与几何/身份门禁，v1 不做姿态重建）；单图 / 缺 closeup 一律 `partial`；不是绑骨生产资产。
-- **本地依赖（不在 npm 包内）**：`character-modeling` 另需 **Blender 4.5+**、`lib/character-modeling/requirements.txt` 的 Python 依赖（numpy / pillow / scipy / scikit-image / trimesh / opencv-python-headless / onnxruntime / insightface）与**本地 ONNX 模型**（u2net_human_seg、buffalo_l，均不内嵌）。装齐后用 `node lib/character-modeling.mjs doctor --json` 自检；`setup --accept-model-license` 是唯一联网步骤（显式确认 + SHA-256 校验）。安装、环境变量与离线预置见技能内 [`skills/character-modeling/references/local-setup.md`](skills/character-modeling/references/local-setup.md)；模型许可见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)（InsightFace 预训练模型仅限非商业研究用途）。
-- **本地引擎与会话契约**：`lib/character-modeling.mjs` 提供 `doctor / init / prepare / mesh / render / compose / gate / review / build / setup / report`（均可加 `--json`）；`init` 只在 `--force` 时覆盖已有 `character.json`；`build`/`prepare`/`mesh`/`render`（以及 `compose`/`gate`/`review`/`report`）持项目原子锁 `.character-modeling.lock`，锁存在即 `PROJECT_BUSY`，**没有 `--force-unlock`**（等另一 run 结束，确认无进程后再手删锁）。
-- **示例与测试**：`examples/character-modeling/qingdai/` 给出三视图可复跑样例（参考图、manifest、渲染、`identity-gate.json`、`report.md`、GLB），`examples/character-modeling/single-closeup/` 为单图 `partial` 输入夹具；`test/character-modeling.test.mjs` 覆盖纯逻辑（manifest / 阈值 / verdict / report / doctor），`test/python/test_core_math.py` 覆盖纯数学，真实 e2e 在 `test/e2e/character-modeling.e2e.mjs`（`npm run test:character:e2e`，不被 `npm test` 命中）；技能数 27 → 28 的 README / 调度矩阵 / awesome entry / `test/skills.test.mjs` 同步；版本 `2.5.0` → `2.6.0`。
-
 ## v2.5.0 亮点（适配 DSH 0.3.0）
 
 - **`/autopilot` 接入 0.3.0 可选能力**：`code-review` 阶段新增可选「代码评审页 / PR 回路」（Forge 套件：`gh pr create` 绑定 PR → 用户在左侧「代码评审」页审阅、评论 →「添加到输入框」回灌 → rework）；`ultragoal` 可用 `enter_worktree` / `exit_worktree` 隔离实现、时间线插件做长任务进度、会话续跑做 Host 重启续跑、持久终端做常驻服务；`deep-interview` / `ralplan` 可用 Connectors 与 `/side`。未启用时全部按原流程降级、不降低门禁。
 - **`code-review` 明确分层**：DSH 自带「代码评审」页是**给人用的 PR/MR 评审工作台**，不是 AI 评审器（官方 README：模型没有读取已绑定变更请求的工具）；双通道 APPROVE + CLEAR 仍是唯一机器门禁；`auto-review` 是工具授权审查，不是代码评审。可选人审结果记 `Human Review: approved / changes-requested / pending / skipped`，不覆盖 AI 结论。
 - **`docs/capability-matrix.md` §8** 给出 0.3.0 新能力矩阵：Forge 套件 / 评审页 PR 回路 / 时间线 / 会话续跑 / 会话搜索 / 持久终端 / 连接器 / `/side` / `session_send_message` / auto-review / inspector 的启用、行为、降级与陷阱。
-- 兼容性：`dshVersions` 增 `0.3.0-rc.2`；不新增技能、无需改技能清单；`npm test` 156+ 全绿。
+- 兼容性：`dshVersions` 增 `0.3.0-rc.2`；仍为 27 技能，无需改技能清单；`npm test` 156+ 全绿。
 
 ## v2.3.0 亮点
 
@@ -52,7 +42,7 @@ OMX 风格的工作流技能集，为 [DeepSeek Harness](https://www.deepseekhar
 - **两个媒体类技能已移除（破坏性变更）**：阿里云 Token Plan 与腾讯云 TokenHub 的生图 / 生视频技能（含脚本与专属测试）整体删除；**最便捷恢复源**是删除前的提交 `cc4605f`（`cc4605f` 之前的提交仍同时含两个技能，可一次取回）；按单个技能回溯则为 `e868005`（阿里云技能）与 `f9e0304`（腾讯云技能，该提交同时已含阿里云技能），并同步补齐技能表行与计数、调度矩阵行与测试。
 - **`autopilot` 默认组队**：进入 ultragoal 前做名册自检，名册含团队九工具即**默认组队**（`spawn_teammate` 组队 + `team_task_*` 共享任务板为唯一台账），仅在「故事确实不可并行」或「团队面未挂载」时不组队且必须显式记录理由；四级降级阶梯与 `docs/capability-matrix.md` 一致。
 - **能力矩阵**：`docs/capability-matrix.md` 给出可选能力的探测方式、已挂载 / 未挂载时的降级与判别陷阱。
-- **调度矩阵**：`skills/team/references/skill-dispatch.md` 给出 28 个技能的建议角色 / 并行性 / 写入范围策略 / 证据要求全表。
+- **调度矩阵**：`skills/team/references/skill-dispatch.md` 给出 27 个技能的建议角色 / 并行性 / 写入范围策略 / 证据要求全表。
 - **版本 `2.0.1`**：自 `1.5.0` 起属破坏性收敛，故按语义化版本将主版本号跳到 2。
 
 ## 已收录技能
@@ -114,17 +104,11 @@ OMX 风格的工作流技能集，为 [DeepSeek Harness](https://www.deepseekhar
 | `novel-forge` | 长篇小说工坊：立意 → 世界观/人物/大纲 → 逐章成稿，状态账本 + 六维逻辑闸（台词/空间/物理/时间/人物/因果伏笔）+ 反 AI 腔体检；每章过闸才进下一章，附确定性校验引擎 `lib/novel-lint.mjs` |
 | `novel-forge-18x` | 成人向（18+）长篇工坊：复用 novel-forge 账本与门禁，追加 L1–L4 尺度档（默认 L4）、情色场景编排与尺度门禁 SEX-*，红线＝成年/虚构 |
 
-**建模类**
-
-| 技能 | 说明 |
-|---|---|
-| `character-modeling` | 本地身份锁定人物建模：单图 / 三视图（姿态图仅 `extras`，仍需 `front`）→ 特写身份投影 + 轮廓 SDF 外壳 → Blender 4.5 无头渲染 → `.glb` / `.blend` + 多角度图 + `report.md`；人脸双轨门禁（ArcFace / 对齐 SSIM / 清晰度 / 关键点 / 轮廓 IoU + 独立跨视角）+ 证据等级；纯本地、运行时零网络、不接付费 API。额外本地依赖：Blender 4.5+、`lib/character-modeling/requirements.txt`、本地 ONNX 模型（不在 npm 包内），见技能内 `references/local-setup.md` |
-
 配套角色提示词（`roles/`，供 subagent 复用）：planner / architect / critic / analyst(Metis) / momus / oracle / executor / verifier / code-reviewer / test-engineer。评审 / QA 双通道优先由 **teammate** 承担（`COND_REVIEW`：名册含 `spawn_teammate` → 团队双通道，两名 teammate 各担一通道 + `wait_agent` 收证据；否则名册含 `subagent` → 子代理双通道；两者皆无 → 报告 `independent review unavailable`，不批准）。
 
-可选能力与降级：官方团队九工具 / `ralph` / `subagent` 系 / `workflow` 等通道可能在当前 profile 未挂载或被预设停用；探测方式、判别陷阱与四级降级阶梯见 `docs/capability-matrix.md`（23 个技能/角色文件已内联同款指针；`character-modeling` 纯本地运行、不引用这些可选通道，无需指针）。
+可选能力与降级：官方团队九工具 / `ralph` / `subagent` 系 / `workflow` 等通道可能在当前 profile 未挂载或被预设停用；探测方式、判别陷阱与四级降级阶梯见 `docs/capability-matrix.md`（23 个技能/角色文件已内联同款指针）。
 
-（v0.1.0 试点 + P1 规划类 + P2 执行类 + P3 质量类 + P4 运维自举 + 建模类，共 28 技能；发布（npm + awesome-dsh-plugin + dshmarket）在路线图中。）
+（v0.1.0 试点 + P1 规划类 + P2 执行类 + P3 质量类 + P4 运维自举，共 27 技能；发布（npm + awesome-dsh-plugin + dshmarket）在路线图中。）
 
 ## 安装
 
@@ -133,8 +117,6 @@ dsh plugin --profile web add oh-my-deepseek-harness
 ```
 
 重启 `dsh web` 后，会话技能目录中出现本包技能，模型通过 `skill` 工具按名加载。
-
-> **`character-modeling` 的额外本地依赖（不在 npm 包内）**：除插件本身外还需本地安装 **Blender 4.5+**、安装 `lib/character-modeling/requirements.txt` 中的 Python 依赖，并准备本地 ONNX 模型（`u2net_human_seg.onnx`、`buffalo_l`）；不内嵌、不自动下载。安装步骤、环境变量与离线预置见 [`skills/character-modeling/references/local-setup.md`](skills/character-modeling/references/local-setup.md)。
 
 ## 触发方式
 

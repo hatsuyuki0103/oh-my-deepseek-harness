@@ -2,34 +2,6 @@
 
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 格式，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [2.6.0] - 2026-12-15
-
-### Added
-
-- **`character-modeling` 技能（第 28 个技能）**：本地身份锁定人物建模——输入单图 / 三视图（姿态图仅登记为 `extras`，仍需另给 `front`），用本地 u2net 分割 + InsightFace 身份锚点/5 点对齐 + 轮廓 SDF 外壳生成人物 3D proxy，经 Blender 4.5 无头渲染输出 hero/front/side/back 展示图（参考 atlas 纯 emission 投影，避免外壳台阶明暗/重影）与无贴图素模 `form_three_quarter`，并导出 `model/character.glb` / `.blend` 与 `report.md`；**纯本地、运行时零网络、不接付费 API**，参考图不出本机。`skills/character-modeling/references/` 含 `input-layout.md` / `identity-gate.md` / `local-setup.md` / `prior-art.md`。
-- **本地引擎**：`lib/character-modeling.mjs`（CLI/编排：`doctor` / `init` / `prepare` / `mesh` / `render` / `compose` / `gate` / `review` / `build` / `setup` / `report`，均可加 `--json`；manifest 校验、阈值「只能收紧」、Node 唯一 verdict、report、项目原子锁）与 `lib/character-modeling/{prepare,mesh,render_blender,face_gate,compose,setup_models}.py`；`requirements.txt` 放 `lib/character-modeling/`（不入 `skills/**`，守 TA-07）。`init` 仅在 `--force` 时覆盖已有 `character.json`；`build`/`prepare`/`mesh`/`render`（以及 `compose`/`gate`/`review`/`report`）持 `.character-modeling.lock` 原子锁（存在即 `PROJECT_BUSY`），**无 `--force-unlock`**（等另一 run 结束，确认无进程后手删锁）。
-- **人脸双轨门禁**：轨 A 构造一致性——**hero_portrait** 检 ArcFace cos ≥ 0.80、对齐 SSIM ≥ 0.55、sharpness ratio ≥ 0.50（**仅 hero 必检**）、5 点 landmark NRMSE ≤ 0.10、det ≥ 0.60；**front** 检 ArcFace cos ≥ 0.80、对齐 SSIM ≥ 0.55、landmark NRMSE ≤ 0.10、det ≥ 0.60（**front 不检 sharpness**）；轨 B 独立跨视角（front 渲染 vs 正面全身参考脸：cos ≥ 0.60、SSIM ≥ 0.39、det ≥ 0.60）；另加 front 轮廓 IoU ≥ 0.88 与 GLB 资产完整性（triangles / materials / images）。`full` 公式统一为 `mode=multi && closeup anchor && anchor.face_width_px≥128 && texture_face_width_px≥250 && independent pass && fresh visual pass`（且全部自动检查 pass）；缺 closeup / 独立参考 / side+back / 低分辨率 / 目检缺失或过期 → `partial`（`identity_verified="construction-only"`）；自动检查失败或新鲜目检 fail → `failed`（`identity_verified="none"`，exit 4）。`gate`/`build` 每次重算指标，不接受手改缓存；`visual-review.json` 绑定当前渲染 SHA-256，`gate` 不代写 review。
-- **范围边界（诚实声明）**：v1 不交付带贴图的 3/4 或自由角度渲染（仅有 0°/90°/180° 三视图时中间角度投影必然重影/拉丝，Phase 0 三种方案实测失败）；`form_three_quarter` 为无贴图素模，仅作几何目检；`unverified_views` 恒含 `side` / `back` / `free-angle`；`front` 必填，`extras` 仅元数据（`UNUSED_EXTRA` warning，不参与几何/身份门禁；v1 不做姿态重建）；单图（`mode=single`）/无 closeup/无独立 front 参考 → `partial`；自由旋转 GLB 是三视图投影的 3D proxy，不是绑骨生产资产。
-- **示例 `examples/character-modeling/qingdai/`**：给定 1086×1448 设定图的三视图可复跑样例（`character.json`、最终渲染、`identity-gate.json`、`report.md`、`model/character.glb`）；`examples/character-modeling/single-closeup/` 为单图输入夹具（`mode=single` / `partial` 的保守分支样例）；`examples/` 不进 `package.json files`（不增大 npm 包）。
-- **测试**：`test/character-modeling.test.mjs`（Node 纯逻辑：manifest / 阈值收紧 / verdict / 证据等级 / report / doctor 不联网）、`test/python/test_core_math.py`（5 点相似变换、mask 清洗/裁剪/规范化、SDF 有向距离与采样等纯数学；缺依赖显式 SKIP）、`test/e2e/character-modeling.e2e.mjs`（真实 Blender + 模型 + 负例；位于 `test/e2e/`，不被 `npm test` glob 命中，用 `npm run test:character:e2e` 显式运行）。
-- **许可与本地依赖**：`THIRD_PARTY_NOTICES.md` 增 InsightFace（代码 MIT；预训练 `buffalo_l` 模型包官方 release 标注仅非商业研究用途）、U-2-Net（Apache-2.0）/ rembg（MIT）/ `u2net_human_seg.onnx`（rembg release v0.0.0）、Blender（GPL，本地安装）声明；模型与 Blender **不内嵌、不随 npm 包分发**，`setup --accept-model-license` 是唯一联网入口（用户显式确认 + SHA-256 校验），运行时不联网。
-
-### Changed
-
-- **技能数 27 → 28 的全契约点同步**：README.md 新建「建模类」分类表行 + 「共 28 技能」+ v2.6.0 亮点（v2.0.1/v2.5.0 历史文案中的旧计数同步去掉）+ 本地依赖指引；README.zh.md 改 28 并补 v2.6.0 句；`docs/awesome-dsh-plugin-entry.yml` `and 18 more` → `and 19 more`、zh「等 28 个技能」并点名 character-modeling；`skills/team/SKILL.md` 与 `skills/team/references/skill-dispatch.md` 调度矩阵 27 → 28 行（两处行体逐字一致）；`test/skills.test.mjs` 的 `CANONICAL_MATRIX` / 硬锁 28 / `STALE_COUNT` 27 / 版本断言 / awesome 计数同步。
-- `package.json`：版本 `2.5.0` → `2.6.0`；keywords 增 `character-modeling` / `3d-character` / `local-first`；scripts 增 `test:character:e2e`（`test` glob 不变，不把 e2e 并入 `npm test`）；`files` 不含 `examples`。
-
-### Fixed
-
-- `docs/awesome-dsh-plugin-entry.yml`：en/zh 描述改用双引号标量——原文 `DeepSeek Harness: ...` 未加引号，严格 YAML 解析器报 `mapping values are not allowed here`；修复后 `yaml.safe_load` 可正常读取。
-
-### Notes
-
-- **许可注意**：InsightFace 预训练 `buffalo_l` 模型包按官方 release 仅限非商业研究用途；本项目不内嵌、不转售、不授予任何商用许可，用户需自行向官方确认用途合规。Blender 为 GPL 独立程序、本地安装使用，不随包分发。u2net / rembg 按其上游许可与官方发布说明使用。详见 `THIRD_PARTY_NOTICES.md`。
-- `character-modeling` 额外本地依赖（Blender 4.5+、`lib/character-modeling/requirements.txt` 的 Python 依赖、本地 ONNX 模型）不在 npm 包内，安装与离线预置见 `skills/character-modeling/references/local-setup.md`。
-
-[2.6.0]: https://github.com/hatsuyuki0103/oh-my-deepseek-harness/releases/tag/v2.6.0
-
 ## [2.5.0] - 2026-12-11
 
 ### Added

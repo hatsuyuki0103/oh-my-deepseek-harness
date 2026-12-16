@@ -1,9 +1,0 @@
-# Never ship local caches, generated examples, or workspace tooling.
-**/__pycache__/
-**/*.pyc
-*.pyc
-.omx/
-.tools/
-examples/
-node_modules/
-*.log
