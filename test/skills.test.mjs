@@ -478,10 +478,10 @@ test('团队桥接：doctor 探测面与动态插件降级 / cancel 任务板收
   }
 })
 
-test('元数据与文档一致性：version 2.5.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
+test('元数据与文档一致性：version 2.6.0 / files / dshVersions / capability 见证 / CHANGELOG / docs entry / README.zh', async () => {
   const pkgRaw = await readFile(path.join(PKG_ROOT, 'package.json'), 'utf8')
   const pkg = JSON.parse(pkgRaw)
-  assert.equal(pkg.version, '2.5.0')
+  assert.equal(pkg.version, '2.6.0')
   for (const f of ['test', 'CHANGELOG.md', 'docs']) {
     assert.ok(pkg.files.includes(f), `package.json files 应含 ${f}（实际：${JSON.stringify(pkg.files)}）`)
   }
@@ -497,10 +497,11 @@ test('元数据与文档一致性：version 2.5.0 / files / dshVersions / capabi
   assert.ok(changelog.includes('## [1.5.0]'), 'CHANGELOG 应保留 ## [1.5.0] 历史段（锁历史不丢）')
   assert.ok(changelog.includes('## [2.4.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.4.0] - 2026-12-11」版本段标题')
   assert.ok(changelog.includes('## [2.5.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.5.0] - 2026-12-11」版本段标题')
+  assert.ok(changelog.includes('## [2.6.0] - 2026-12-11'), 'CHANGELOG 应含「## [2.6.0] - 2026-12-11」版本段标题')
   // 非空洞自测：版本段标题被删除/改写必须红
   assert.throws(
     () => assert.ok(
-      changelog.replace('## [2.5.0] - 2026-12-11', '## [2.5.0]').includes('## [2.5.0] - 2026-12-11'),
+      changelog.replace('## [2.6.0] - 2026-12-11', '## [2.6.0]').includes('## [2.6.0] - 2026-12-11'),
       'fixture CHANGELOG 版本标题必红'
     ),
     /fixture CHANGELOG 版本标题必红/
@@ -700,14 +701,15 @@ const H_SKILL_DIR = path.join(SKILLS_DIR, 'novel-forge-18x')
 const H_SKILL_PATH = path.join(H_SKILL_DIR, 'SKILL.md')
 const H_REFS_DIR = path.join(H_SKILL_DIR, 'references')
 const H_SKILL_TOKENS = ['novel-forge-18x', 'novel-forge', 'L4', 'explicitProfile', 'SEX-001', 'SEX-004', 'SEX-006',
-  '≥18', '红线', 'stats.explicit', 'lint --chapter', 'wardrobe', 'timeline', 'export', 'docs/capability-matrix.md']
+  '≥18', '红线', 'stats.explicit', 'lint --chapter', 'wardrobe', 'timeline', 'export', 'docs/capability-matrix.md', '雌堕']
 const H_SCALE_KEYS = ['L1', 'L2', 'L3', 'L4', 'minSceneWords', 'minDensityPer1000', 'euphemismRatio',
   'anatomyTermsRequired', 'minSceneQuoteLines', 'minSoundPer1000', 'maxColdCharRatio']
 const H_CRAFT_SECTIONS = ['节奏曲线', '脱衣', '衣物连续性', '感官层级', '高潮段', '余韵', 'AI 味塌陷点']
-const H_BOUNDARY_TOKENS = ['18 岁', '虚构', '真实人物', '未成年', '兽交', '强迫', '后果', '不是现实指南']
+const H_BOUNDARY_TOKENS = ['18 岁', '虚构', '真实人物', '未成年', '兽交', '强迫', '后果', '不是现实指南',
+  '雌堕', '调教', '非自愿', '沉沦', '不可逆']
 const H_ALLOWED_FILES = ['SKILL.md', 'references/boundaries.md', 'references/explicit-craft.md', 'references/explicit-scale.md']
 
-test('novel-forge-18x 契约（T-H-SKILL-CONTRACT）：目录白名单 + frontmatter + PTR 行 + 15 token + references 断言', async () => {
+test('novel-forge-18x 契约（T-H-SKILL-CONTRACT）：目录白名单 + frontmatter + PTR 行 + 16 token + references 断言', async () => {
   const collected = []
   const walkSkill = async (dir, base) => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -846,4 +848,26 @@ test('DSH 0.3.0 适配契约：code-review 评审页/PR 回路 + autopilot 可�
     () => { const fixture = matrix.replace('## 8. DSH 0.3.0 新能力矩阵', '## 8.'); if (!fixture.includes('## 8. DSH 0.3.0 新能力矩阵')) throw new Error('fixture matrix §8 token 必红') },
     /fixture matrix §8 token 必红/
   )
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 雌堕 / 堕落弧线边界契约（v2.6.0）：允许「抗拒→沉沦」弧线，但不得抹平非自愿与硬红线
+// ─────────────────────────────────────────────────────────────────────────────
+test('雌堕弧线契约：§6A 允许抗拒→沉沦并保留非自愿/代价；硬红线与不得抹平起点不退回（非空洞自测）', async () => {
+  const b = await readFile(path.join(H_REFS_DIR, 'boundaries.md'), 'utf8')
+  for (const token of ['## 6A. 雌堕', 'corruption arc', '不再按「受害即享受」一律判违规', '抗拒 → 被安排 → 羞耻 → 动摇 → 接受/沉沦', '不可逆节点', '把强迫包装成完全自愿的「天生如此」', '未成年性化', '真实人物', '兽交']) {
+    assert.ok(b.includes(token), `boundaries.md 缺雌堕弧线契约 token：${token}`)
+  }
+  const s = await readFile(H_SKILL_PATH, 'utf8')
+  for (const token of ['雌堕', '抗拒 → 动摇 → 沉沦/接受', '不得抹平强迫事实']) {
+    assert.ok(s.includes(token), `novel-forge-18x SKILL.md 缺雌堕弧线 token：${token}`)
+  }
+  assert.equal(s.includes('不得写成「受害即享受」'), false, 'SKILL.md 不应保留旧的「一律不得受害即享受」红线口径（应改为 §6A 阶段弧线 + 不得抹平非自愿）')
+  const c = await readFile(path.join(H_REFS_DIR, 'explicit-craft.md'), 'utf8')
+  for (const token of ['⑦ 雌堕', '不写「抹平起点的雌堕」']) assert.ok(c.includes(token), `explicit-craft.md 缺雌堕弧线 token：${token}`)
+  // 硬红线未被放松：未成年/真实/兽交/现实指南仍逐条在文中
+  for (const hard of ['未成年性化', '真实人物', '兽交', '现实指南']) assert.ok(b.includes(hard), `硬红线 token 丢失：${hard}`)
+  // 非空洞自测：把 §6A / 雌堕 抹掉后同一断言必红
+  assert.throws(() => { const f = b.replace('## 6A. 雌堕', '## 6A.'); if (!f.includes('## 6A. 雌堕')) throw new Error('fixture 6A 必红') }, /fixture 6A 必红/)
+  assert.throws(() => { const f = s.replaceAll('雌堕', 'X'); if (!f.includes('雌堕')) throw new Error('fixture skill 雌堕必红') }, /fixture skill 雌堕必红/)
 })

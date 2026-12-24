@@ -13,6 +13,10 @@ OMX 风格的工作流技能集，为 [DeepSeek Harness](https://www.deepseekhar
 
 **视觉已支持**：`visual-ralph`（按参考图/URL 基线实现或重构前端 UI，DSH 视觉模型 + `read_image` 结构化判分 + 像素级迭代，并沉淀可复用设计系统）。visual-verdict / frontend-ui-ux / vision 属 OMX 内部机制，未独立移植；hud 是终端 HUD 编排，不依赖视觉模型，暂未收录。
 
+## v2.6.0 亮点（雌堕 / 堕落弧线边界）
+
+- **`novel-forge-18x` 黑暗题材红线按「雌堕文」重写**：允许写「抗拒 → 被安排 → 羞耻 → 动摇 → 接受/沉沦」的雌堕 / 堕落 / 调教弧线（含过程性快感与最终沉溺），**不再按「受害即享受」一律判违规**；但必须保留非自愿 / 结构性起点、≥3 阶段与不可逆节点、代价与后果、叙述距离；不得用「其实早就愿意 / 天生如此」抹平强迫事实，也不得写成现实指南。红线总表、§6.1、自查清单、违规处理、速记与 `explicit-craft.md` 场景类型 ⑦ 同步；硬红线（未成年、真实人物、兽交、现实教程）不变。
+
 ## v2.5.0 亮点（适配 DSH 0.3.0）
 
 - **`/autopilot` 接入 0.3.0 可选能力**：`code-review` 阶段新增可选「代码评审页 / PR 回路」（Forge 套件：`gh pr create` 绑定 PR → 用户在左侧「代码评审」页审阅、评论 →「添加到输入框」回灌 → rework）；`ultragoal` 可用 `enter_worktree` / `exit_worktree` 隔离实现、时间线插件做长任务进度、会话续跑做 Host 重启续跑、持久终端做常驻服务；`deep-interview` / `ralplan` 可用 Connectors 与 `/side`。未启用时全部按原流程降级、不降低门禁。
